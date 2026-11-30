@@ -1,17 +1,17 @@
 /**
  * School Intelligence Dashboard — Live Data
  *
- * Server Component: fetches aggregated stats from /api/v1/analytics/dashboard
- * at request time so every page load reflects real data.
+ * Uses Suspense to stream dynamic stats without blocking prerender.
+ * The static shell (header, AI banner, charts) renders instantly;
+ * the live metric cards stream in after the API resolves.
  */
 
-import React from "react";
+import React, { Suspense } from "react";
 import Link from "next/link";
-import { headers, cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import {
   Users,
   GraduationCap,
-  Award,
   BookOpen,
   Sparkles,
   ArrowRight,
@@ -19,6 +19,7 @@ import {
   Calendar,
   Building2,
   AlertTriangle,
+  Loader2,
 } from "lucide-react";
 import { MetricCard } from "@/components/dashboard/metric-card";
 import { AcademicTrendChart } from "@/components/dashboard/academic-trend-chart";
@@ -27,6 +28,9 @@ import { AiInsightBanner } from "@/components/dashboard/ai-insight-banner";
 import { RecentActivityFeed } from "@/components/dashboard/recent-activity-feed";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+
+// Tell Next.js 16 this route is allowed to block (fetches live cookies/headers)
+export const instant = false;
 
 // ---------------------------------------------------------------------------
 // Types
@@ -40,7 +44,6 @@ interface DashboardStats {
   avgScore: number;
   achievementsTotal: number;
   facilityReportsPending: number;
-  facilityReportsTotal: number;
   facilitiesGood: number;
   facilitiesMinor: number;
   facilitiesHeavy: number;
@@ -54,7 +57,7 @@ interface DashboardData {
 }
 
 // ---------------------------------------------------------------------------
-// Data fetching (server-side, forwards cookie for auth)
+// Data fetching (server async component)
 // ---------------------------------------------------------------------------
 
 async function fetchDashboardData(): Promise<DashboardData | null> {
@@ -62,34 +65,28 @@ async function fetchDashboardData(): Promise<DashboardData | null> {
     const cookieStore = await cookies();
     const sessionCookie = cookieStore.get("schoolmind_session");
 
-    // Build the absolute URL — required for server-side fetch in Next.js
     const headerStore = await headers();
     const host = headerStore.get("host") ?? "localhost:3000";
     const proto = process.env.NODE_ENV === "production" ? "https" : "http";
-    const baseUrl = `${proto}://${host}`;
 
-    const res = await fetch(`${baseUrl}/api/v1/analytics/dashboard`, {
+    const res = await fetch(`${proto}://${host}/api/v1/analytics/dashboard`, {
       method: "GET",
       headers: {
         "Content-Type": "application/json",
-        ...(sessionCookie ? { Cookie: `schoolmind_session=${sessionCookie.value}` } : {}),
+        ...(sessionCookie
+          ? { Cookie: `schoolmind_session=${sessionCookie.value}` }
+          : {}),
       },
-      // Revalidate every 60 seconds for near-real-time freshness
       next: { revalidate: 60 },
     });
 
     if (!res.ok) return null;
     const json = await res.json();
-    if (!json.success) return null;
-    return json.data as DashboardData;
+    return json.success ? (json.data as DashboardData) : null;
   } catch {
     return null;
   }
 }
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
 
 function fmt(n: number, decimals = 0): string {
   return n.toLocaleString("id-ID", {
@@ -99,13 +96,99 @@ function fmt(n: number, decimals = 0): string {
 }
 
 // ---------------------------------------------------------------------------
+// Async Metric Cards — streamed inside <Suspense>
+// ---------------------------------------------------------------------------
+
+async function LiveMetricCards() {
+  const data = await fetchDashboardData();
+  const s = data?.stats;
+
+  if (!s) {
+    return (
+      <div className="col-span-4 flex items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+        <AlertTriangle className="h-4 w-4 shrink-0" />
+        <span>
+          Gagal memuat statistik. Pastikan sesi aktif dan database terhubung, lalu muat ulang
+          halaman.
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <MetricCard
+        title="Total Siswa Aktif"
+        value={fmt(s.activeStudents)}
+        change={`${fmt(s.totalStudents)} Total`}
+        isPositive={true}
+        subtitle={`${s.totalClasses} Rombongan Belajar`}
+        icon={Users}
+        iconColor="text-blue-600 bg-blue-50 dark:bg-blue-950/60 dark:text-blue-400"
+        badge="100% Terdata"
+      />
+      <MetricCard
+        title="Dewan Guru & Pendidik"
+        value={fmt(s.totalTeachers)}
+        subtitle="Pengajar Berdedikasi"
+        icon={GraduationCap}
+        iconColor="text-indigo-600 bg-indigo-50 dark:bg-indigo-950/60 dark:text-indigo-400"
+        badge="Tim Pendidik"
+      />
+      <MetricCard
+        title="Rata-rata Nilai Sekolah"
+        value={fmt(s.avgScore, 1)}
+        change={s.avgScore >= 75 ? "+Melampaui KKM" : "Di Bawah KKM"}
+        isPositive={s.avgScore >= 75}
+        subtitle="KKM Standar Nasional: 75.0"
+        icon={BookOpen}
+        iconColor="text-emerald-600 bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-400"
+        badge={`${fmt(s.achievementsTotal)} Prestasi`}
+      />
+      <MetricCard
+        title="Kesehatan Sarana & Prasarana"
+        value={`${fmt(s.facilityHealthPct, 1)}%`}
+        change={
+          s.facilityReportsPending > 0
+            ? `-${s.facilityReportsPending} Laporan Pending`
+            : "✓ Semua Tertangani"
+        }
+        isPositive={s.facilityReportsPending === 0}
+        subtitle={`${s.facilitiesGood} Prima · ${s.facilitiesMinor} Minor · ${s.facilitiesHeavy} Berat`}
+        icon={Building2}
+        iconColor="text-amber-600 bg-amber-50 dark:bg-amber-950/60 dark:text-amber-400"
+        badge={`${fmt(s.facilitiesGood)} Unit Prima`}
+      />
+    </>
+  );
+}
+
+// Skeleton while loading
+function MetricCardsSkeleton() {
+  return (
+    <>
+      {[...Array(4)].map((_, i) => (
+        <div
+          key={i}
+          className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 animate-pulse"
+        >
+          <div className="flex items-center justify-between mb-3">
+            <div className="h-3 w-24 rounded bg-slate-200 dark:bg-slate-700" />
+            <div className="h-8 w-8 rounded-lg bg-slate-200 dark:bg-slate-700" />
+          </div>
+          <div className="h-7 w-16 rounded bg-slate-200 dark:bg-slate-700 mb-2" />
+          <div className="h-2.5 w-32 rounded bg-slate-100 dark:bg-slate-800" />
+        </div>
+      ))}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Page Component
 // ---------------------------------------------------------------------------
 
-export default async function DashboardPage() {
-  const data = await fetchDashboardData();
-  const stats = data?.stats;
-
+export default function DashboardPage() {
   const suggestedQueries = [
     "Berapa jumlah siswa aktif dan sebarannya per jurusan?",
     "Mata pelajaran apa yang memiliki tren nilai terendah semester ini?",
@@ -130,28 +213,20 @@ export default async function DashboardPage() {
           <p className="text-xs text-slate-500 dark:text-slate-400">
             Pantau kondisi akademik, operasional, dan sarana{" "}
             <strong>SMAN 1 Prestasi Nusantara</strong> secara real-time.
-            {data && (
-              <span className="ml-1 text-emerald-600 dark:text-emerald-400">
-                ● Data diperbarui {new Date(data.generatedAt).toLocaleTimeString("id-ID")}
-              </span>
-            )}
           </p>
         </div>
 
-        {/* Global Filter & Actions */}
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 shadow-2xs dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
             <Calendar className="h-3.5 w-3.5 text-slate-400" />
             <span className="font-medium">2024/2025 • Ganjil</span>
           </div>
-
           <Link href="/reports">
             <Button variant="outline" size="sm" className="gap-1.5">
               <Download className="h-3.5 w-3.5" />
               <span>Ekspor Laporan</span>
             </Button>
           </Link>
-
           <Link href="/assistant">
             <Button size="sm" className="gap-1.5 bg-indigo-600 hover:bg-indigo-700">
               <Sparkles className="h-3.5 w-3.5" />
@@ -161,87 +236,26 @@ export default async function DashboardPage() {
         </div>
       </div>
 
-      {/* API Error Banner */}
-      {!data && (
-        <div className="flex items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
-          <AlertTriangle className="h-4 w-4 shrink-0" />
-          <span>
-            Gagal memuat data dari server. Pastikan database terhubung dan sesi aktif, lalu muat
-            ulang halaman.
-          </span>
-        </div>
-      )}
-
-      {/* 2. Key Metrics Row */}
+      {/* 2. Key Metrics Row — streamed */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <MetricCard
-          title="Total Siswa Aktif"
-          value={stats ? fmt(stats.activeStudents) : "—"}
-          change={stats ? `${fmt(stats.totalStudents)} Total` : undefined}
-          isPositive={true}
-          subtitle={
-            stats
-              ? `${stats.totalClasses} Rombongan Belajar`
-              : "Memuat data..."
-          }
-          icon={Users}
-          iconColor="text-blue-600 bg-blue-50 dark:bg-blue-950/60 dark:text-blue-400"
-          badge={stats ? "100% Terdata" : "Memuat..."}
-        />
-        <MetricCard
-          title="Dewan Guru & Pendidik"
-          value={stats ? fmt(stats.totalTeachers) : "—"}
-          subtitle="Pengajar Berdedikasi"
-          icon={GraduationCap}
-          iconColor="text-indigo-600 bg-indigo-50 dark:bg-indigo-950/60 dark:text-indigo-400"
-          badge="Tim Pendidik"
-        />
-        <MetricCard
-          title="Rata-rata Nilai Sekolah"
-          value={stats ? fmt(stats.avgScore, 1) : "—"}
-          change={stats && stats.avgScore >= 75 ? "+Melampaui KKM" : "Di Bawah KKM"}
-          isPositive={stats ? stats.avgScore >= 75 : true}
-          subtitle="KKM Standar Nasional: 75.0"
-          icon={BookOpen}
-          iconColor="text-emerald-600 bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-400"
-          badge={stats ? `${fmt(stats.achievementsTotal)} Prestasi` : "—"}
-        />
-        <MetricCard
-          title="Kesehatan Sarana & Prasarana"
-          value={stats ? `${fmt(stats.facilityHealthPct, 1)}%` : "—"}
-          change={
-            stats
-              ? stats.facilityReportsPending > 0
-                ? `-${stats.facilityReportsPending} Laporan Pending`
-                : "✓ Semua Tertangani"
-              : undefined
-          }
-          isPositive={stats ? stats.facilityReportsPending === 0 : true}
-          subtitle={
-            stats
-              ? `${stats.facilitiesGood} Prima · ${stats.facilitiesMinor} Minor · ${stats.facilitiesHeavy} Berat`
-              : "Memuat data..."
-          }
-          icon={Building2}
-          iconColor="text-amber-600 bg-amber-50 dark:bg-amber-950/60 dark:text-amber-400"
-          badge={stats ? `${fmt(stats.facilitiesGood)} Unit Prima` : "—"}
-        />
+        <Suspense fallback={<MetricCardsSkeleton />}>
+          <LiveMetricCards />
+        </Suspense>
       </div>
 
       {/* 3. AI Generated Insight Cards */}
       <AiInsightBanner />
 
-      {/* 4. Visualizations: Academic Trends & Facility Breakdown */}
+      {/* 4. Visualizations */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <AcademicTrendChart />
         <FacilityStatusChart />
       </div>
 
-      {/* 5. Recent Activity Feed + Quick AI Assistant Prompts */}
+      {/* 5. Activity Feed + AI Quick Launcher */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <RecentActivityFeed />
 
-        {/* AI Assistant Quick Launcher Card */}
         <div className="col-span-1 rounded-xl border border-indigo-200/80 bg-linear-to-b from-indigo-50/50 via-white to-white p-5 shadow-xs dark:border-indigo-900/50 dark:from-indigo-950/30 dark:via-slate-900 dark:to-slate-900 flex flex-col justify-between">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
@@ -292,15 +306,6 @@ export default async function DashboardPage() {
           </div>
         </div>
       </div>
-
-      {/* 6. Data source footer */}
-      {data && (
-        <p className="text-center text-[10px] text-slate-400 dark:text-slate-600 pb-2">
-          Sumber data:{" "}
-          <span className="font-mono">{data.dataSource}</span> ·{" "}
-          Diperbarui: {new Date(data.generatedAt).toLocaleString("id-ID")}
-        </p>
-      )}
     </div>
   );
 }
