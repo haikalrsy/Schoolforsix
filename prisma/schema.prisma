@@ -1,0 +1,530 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  directUrl  = env("DIRECT_URL")
+  extensions = [vector]
+}
+
+// ==========================================
+// 1. TENANCY & ACCESS CONTROL (RBAC)
+// ==========================================
+
+model School {
+  id                 BigInt              @id @default(autoincrement())
+  uuid               String              @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  npsn               String              @unique @db.VarChar(16)
+  name               String              @db.VarChar(255)
+  address            String?             @db.Text
+  phone              String?             @db.VarChar(32)
+  email              String?             @db.VarChar(128)
+  status             String              @default("active") @db.VarChar(32)
+  createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  users              User[]
+  academicYears      AcademicYear[]
+  classes            Class[]
+  facilities         Facility[]
+  knowledgeDocuments KnowledgeDocument[]
+  aiInsights         AiInsight[]
+  auditLogs          AuditLog[]
+
+  @@map("schools")
+}
+
+model User {
+  id             BigInt     @id @default(autoincrement())
+  uuid           String     @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId       BigInt     @map("school_id")
+  email          String     @unique @db.VarChar(255)
+  passwordHash   String     @map("password_hash") @db.VarChar(255)
+  fullName       String     @map("full_name") @db.VarChar(255)
+  avatarUrl      String?    @map("avatar_url") @db.Text
+  isActive       Boolean    @default(true) @map("is_active")
+  lastLoginAt    DateTime?  @map("last_login_at") @db.Timestamptz
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  school         School     @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  userRoles      UserRole[]
+  studentProfile StudentProfile?
+  teacherProfile TeacherProfile?
+  parentProfile  ParentProfile?
+  facilityReports FacilityReport[]
+  aiConversations AiConversation[]
+  auditLogs      AuditLog[]
+
+  @@index([schoolId, email])
+  @@index([uuid])
+  @@map("users")
+}
+
+model Role {
+  id              BigInt           @id @default(autoincrement())
+  name            String           @unique @db.VarChar(64) // SUPER_ADMIN, SCHOOL_PRINCIPAL, TEACHER, ADMIN_STAFF, STUDENT, PARENT
+  displayName     String           @map("display_name") @db.VarChar(128)
+  description     String?          @db.Text
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz
+
+  userRoles       UserRole[]
+  rolePermissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id              BigInt           @id @default(autoincrement())
+  name            String           @unique @db.VarChar(128)
+  group           String           @db.VarChar(64)
+  description     String?          @db.Text
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz
+
+  rolePermissions RolePermission[]
+
+  @@map("permissions")
+}
+
+model UserRole {
+  userId     BigInt   @map("user_id")
+  roleId     BigInt   @map("role_id")
+  assignedAt DateTime @default(now()) @map("assigned_at") @db.Timestamptz
+
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role       Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@map("user_roles")
+}
+
+model RolePermission {
+  roleId       BigInt     @map("role_id")
+  permissionId BigInt     @map("permission_id")
+  grantedAt    DateTime   @default(now()) @map("granted_at") @db.Timestamptz
+
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+// ==========================================
+// 2. PROFILES & PERSONAS
+// ==========================================
+
+model StudentProfile {
+  id             BigInt          @id @default(autoincrement())
+  userId         BigInt          @unique @map("user_id")
+  nisn           String          @unique @db.VarChar(20)
+  nis            String          @db.VarChar(20)
+  gender         String          @db.VarChar(10)
+  birthDate      DateTime        @map("birth_date") @db.Date
+  birthPlace     String?         @map("birth_place") @db.VarChar(100)
+  enrollmentYear Int             @map("enrollment_year")
+  academicStatus String          @default("active") @map("academic_status") @db.VarChar(32)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  classStudents  ClassStudent[]
+  academicRecords AcademicRecord[]
+  achievements   Achievement[]
+  parentLinks    ParentStudentRelationship[]
+
+  @@index([nisn])
+  @@index([academicStatus])
+  @@map("student_profiles")
+}
+
+model TeacherProfile {
+  id               BigInt         @id @default(autoincrement())
+  userId           BigInt         @unique @map("user_id")
+  nip              String?        @unique @db.VarChar(30)
+  nuptk            String?        @db.VarChar(30)
+  employmentStatus String         @default("permanent") @map("employment_status") @db.VarChar(32)
+  specialization   String?        @db.VarChar(100)
+  educationLevel   String?        @map("education_level") @db.VarChar(50)
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  homeroomClasses  Class[]        @relation("HomeroomTeacher")
+  classSubjects    ClassSubject[]
+
+  @@map("teacher_profiles")
+}
+
+model ParentProfile {
+  id          BigInt                      @id @default(autoincrement())
+  userId      BigInt                      @unique @map("user_id")
+  occupation  String?                     @db.VarChar(100)
+  phone       String?                     @db.VarChar(32)
+  createdAt   DateTime                    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime                    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  user        User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  children    ParentStudentRelationship[]
+
+  @@map("parent_profiles")
+}
+
+model ParentStudentRelationship {
+  id           BigInt         @id @default(autoincrement())
+  parentId     BigInt         @map("parent_id")
+  studentId    BigInt         @map("student_id")
+  relationship String         @default("PARENT") @db.VarChar(32) // FATHER, MOTHER, GUARDIAN
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz
+
+  parent       ParentProfile  @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  student      StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([parentId, studentId])
+  @@map("parent_student_relationships")
+}
+
+// ==========================================
+// 3. ACADEMIC STRUCTURE & RECORDS
+// ==========================================
+
+model AcademicYear {
+  id        BigInt    @id @default(autoincrement())
+  schoolId  BigInt    @map("school_id")
+  name      String    @db.VarChar(64) // e.g., '2024/2025'
+  semester  String    @db.VarChar(16) // 'ODD', 'EVEN'
+  isActive  Boolean   @default(false) @map("is_active")
+  startDate DateTime  @map("start_date") @db.Date
+  endDate   DateTime  @map("end_date") @db.Date
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  school    School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  classes   Class[]
+
+  @@unique([schoolId, name, semester])
+  @@map("academic_years")
+}
+
+model Class {
+  id                BigInt         @id @default(autoincrement())
+  schoolId          BigInt         @map("school_id")
+  academicYearId    BigInt         @map("academic_year_id")
+  homeroomTeacherId BigInt?        @map("homeroom_teacher_id")
+  gradeLevel        Int            @map("grade_level")
+  name              String         @db.VarChar(64) // 'X-IPA-1'
+  major             String?        @db.VarChar(64) // 'MIPA', 'IPS'
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz
+
+  school            School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  academicYear      AcademicYear   @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  homeroomTeacher   TeacherProfile? @relation("HomeroomTeacher", fields: [homeroomTeacherId], references: [id])
+  classStudents     ClassStudent[]
+  classSubjects     ClassSubject[]
+
+  @@unique([schoolId, academicYearId, name])
+  @@map("classes")
+}
+
+model ClassStudent {
+  id         BigInt         @id @default(autoincrement())
+  classId    BigInt         @map("class_id")
+  studentId  BigInt         @map("student_id")
+  status     String         @default("enrolled") @db.VarChar(20)
+  enrolledAt DateTime       @default(now()) @map("enrolled_at") @db.Timestamptz
+
+  class      Class          @relation(fields: [classId], references: [id], onDelete: Cascade)
+  student    StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([classId, studentId])
+  @@map("class_students")
+}
+
+model Subject {
+  id            BigInt         @id @default(autoincrement())
+  code          String         @unique @db.VarChar(32)
+  name          String         @db.VarChar(128)
+  category      String         @default("GENERAL") @db.VarChar(64) // GENERAL, SCIENCE, SOCIAL
+  passingGrade  Decimal        @default(75.00) @map("passing_grade") @db.Decimal(5, 2)
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz
+
+  classSubjects ClassSubject[]
+
+  @@map("subjects")
+}
+
+model ClassSubject {
+  id              BigInt           @id @default(autoincrement())
+  classId         BigInt           @map("class_id")
+  subjectId       BigInt           @map("subject_id")
+  teacherId       BigInt           @map("teacher_id")
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz
+
+  class           Class            @relation(fields: [classId], references: [id], onDelete: Cascade)
+  subject         Subject          @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  teacher         TeacherProfile   @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  academicRecords AcademicRecord[]
+
+  @@unique([classId, subjectId])
+  @@map("class_subjects")
+}
+
+model AcademicRecord {
+  id             BigInt         @id @default(autoincrement())
+  classSubjectId BigInt         @map("class_subject_id")
+  studentId      BigInt         @map("student_id")
+  assessmentType String         @map("assessment_type") @db.VarChar(32) // QUIZ, ASSIGNMENT, MIDTERM, FINAL
+  score          Decimal        @db.Decimal(5, 2)
+  letterGrade    String?        @map("letter_grade") @db.VarChar(4)
+  notes          String?        @db.Text
+  assessedAt     DateTime       @map("assessed_at") @db.Date
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz
+
+  classSubject   ClassSubject   @relation(fields: [classSubjectId], references: [id], onDelete: Cascade)
+  student        StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, classSubjectId])
+  @@index([score])
+  @@index([assessedAt])
+  @@map("academic_records")
+}
+
+model Achievement {
+  id          BigInt         @id @default(autoincrement())
+  studentId   BigInt         @map("student_id")
+  title       String         @db.VarChar(255)
+  category    String         @db.VarChar(64) // ACADEMIC, SPORTS, ARTS, SCIENCE
+  level       String         @db.VarChar(32) // DISTRICT, PROVINCE, NATIONAL, INTERNATIONAL
+  rank        String         @db.VarChar(32) // 1ST, 2ND, 3RD, FINALIST
+  awardedDate DateTime       @map("awarded_date") @db.Date
+  notes       String?        @db.Text
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz
+
+  student     StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([category, level])
+  @@map("achievements")
+}
+
+// ==========================================
+// 4. FACILITIES & INFRASTRUCTURE
+// ==========================================
+
+model Facility {
+  id              BigInt           @id @default(autoincrement())
+  schoolId        BigInt           @map("school_id")
+  code            String           @unique @db.VarChar(32)
+  name            String           @db.VarChar(255)
+  category        String           @db.VarChar(64) // CLASSROOM, LAB, LIBRARY, SPORTS, TOILET, CANTEEN
+  location        String           @db.VarChar(255)
+  conditionStatus String           @default("GOOD") @map("condition_status") @db.VarChar(32) // GOOD, MINOR_DAMAGE, HEAVY_DAMAGE
+  capacity        Int?
+  lastInspectedAt DateTime?        @map("last_inspected_at") @db.Timestamptz
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz
+
+  school          School           @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  facilityReports FacilityReport[]
+
+  @@map("facilities")
+}
+
+model FacilityReport {
+  id             BigInt    @id @default(autoincrement())
+  facilityId     BigInt    @map("facility_id")
+  reporterUserId BigInt    @map("reporter_user_id")
+  title          String    @db.VarChar(255)
+  description    String    @db.Text
+  urgency        String    @default("MEDIUM") @db.VarChar(32) // LOW, MEDIUM, HIGH, CRITICAL
+  status         String    @default("PENDING") @db.VarChar(32) // PENDING, INVESTIGATING, REPAIRED, REJECTED
+  reportedAt     DateTime  @default(now()) @map("reported_at") @db.Timestamptz
+  resolvedAt     DateTime? @map("resolved_at") @db.Timestamptz
+  resolutionNotes String?  @map("resolution_notes") @db.Text
+
+  facility       Facility  @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  reporterUser   User      @relation(fields: [reporterUserId], references: [id], onDelete: Cascade)
+
+  @@index([facilityId, status])
+  @@index([urgency])
+  @@map("facility_reports")
+}
+
+// ==========================================
+// 5. KNOWLEDGE BASE & RAG (pgvector)
+// ==========================================
+
+model KnowledgeDocument {
+  id             BigInt          @id @default(autoincrement())
+  uuid           String          @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId       BigInt          @map("school_id")
+  title          String          @db.VarChar(255)
+  category       String          @db.VarChar(64) // REGULATION, CURRICULUM, SOP, GENERAL
+  fileUrl        String          @map("file_url") @db.Text
+  fileSize       Int             @map("file_size")
+  mimeType       String          @map("mime_type") @db.VarChar(64)
+  indexingStatus String          @default("QUEUED") @map("indexing_status") @db.VarChar(32) // QUEUED, INDEXING, COMPLETED, FAILED
+  visibilityRole String          @default("ALL") @map("visibility_role") @db.VarChar(32)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  school         School          @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  chunks         DocumentChunk[]
+
+  @@map("knowledge_documents")
+}
+
+model DocumentChunk {
+  id         BigInt                     @id @default(autoincrement())
+  documentId BigInt                     @map("document_id")
+  chunkIndex Int                        @map("chunk_index")
+  content    String                     @db.Text
+  tokenCount Int                        @map("token_count")
+  embedding  Unsupported("vector(1536)")?
+  createdAt  DateTime                   @default(now()) @map("created_at") @db.Timestamptz
+
+  document   KnowledgeDocument          @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId])
+  @@map("document_chunks")
+}
+
+// ==========================================
+// 6. AI CONVERSATIONS & TOOL TELEMETRY
+// ==========================================
+
+model AiConversation {
+  id         BigInt      @id @default(autoincrement())
+  uuid       String      @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     BigInt      @map("user_id")
+  title      String      @db.VarChar(255)
+  isArchived Boolean     @default(false) @map("is_archived")
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages   AiMessage[]
+
+  @@index([userId, isArchived])
+  @@map("ai_conversations")
+}
+
+model AiMessage {
+  id                BigInt            @id @default(autoincrement())
+  conversationId    BigInt            @map("conversation_id")
+  sender            String            @db.VarChar(32) // USER, ASSISTANT, SYSTEM
+  content           String            @db.Text
+  structuredPayload Json?             @map("structured_payload")
+  tokenUsage        Json?             @map("token_usage")
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz
+
+  conversation      AiConversation    @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  toolExecutions    AiToolExecution[]
+
+  @@index([conversationId])
+  @@map("ai_messages")
+}
+
+model AiToolExecution {
+  id            BigInt    @id @default(autoincrement())
+  messageId     BigInt    @map("message_id")
+  toolName      String    @map("tool_name") @db.VarChar(128)
+  parameters    Json
+  resultSummary Json      @map("result_summary")
+  durationMs    Int       @map("duration_ms")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  message       AiMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@map("ai_tool_executions")
+}
+
+// ==========================================
+// 7. SERVERLESS MACHINE LEARNING REGISTRY
+// ==========================================
+
+model MlModel {
+  id              BigInt         @id @default(autoincrement())
+  modelKey        String         @unique @map("model_key") @db.VarChar(64) // academic_trend_forecast, facility_anomaly_detector, student_segmentation
+  version         String         @db.VarChar(32)
+  algorithm       String         @db.VarChar(64)
+  hyperparameters Json
+  isActive        Boolean        @default(true) @map("is_active")
+  trainedAt       DateTime       @default(now()) @map("trained_at") @db.Timestamptz
+
+  evaluations     MlEvaluation[]
+  predictions     MlPrediction[]
+
+  @@map("ml_models")
+}
+
+model MlEvaluation {
+  id                BigInt   @id @default(autoincrement())
+  modelId           BigInt   @map("model_id")
+  mae               Decimal? @db.Decimal(8, 4)
+  rmse              Decimal? @db.Decimal(8, 4)
+  silhouetteScore   Decimal? @map("silhouette_score") @db.Decimal(6, 4)
+  evaluationSummary Json     @map("evaluation_summary")
+  evaluatedAt       DateTime @default(now()) @map("evaluated_at") @db.Timestamptz
+
+  model             MlModel  @relation(fields: [modelId], references: [id], onDelete: Cascade)
+
+  @@map("ml_evaluations")
+}
+
+model MlPrediction {
+  id              BigInt   @id @default(autoincrement())
+  modelId         BigInt   @map("model_id")
+  entityType      String   @map("entity_type") @db.VarChar(64) // class, facility, student_cluster
+  entityId        BigInt   @map("entity_id")
+  predictionData  Json     @map("prediction_data")
+  confidenceScore Decimal? @map("confidence_score") @db.Decimal(5, 4)
+  generatedAt     DateTime @default(now()) @map("generated_at") @db.Timestamptz
+
+  model           MlModel  @relation(fields: [modelId], references: [id], onDelete: Cascade)
+
+  @@index([modelId, entityType, entityId])
+  @@map("ml_predictions")
+}
+
+model AiInsight {
+  id                BigInt   @id @default(autoincrement())
+  schoolId          BigInt   @map("school_id")
+  category          String   @db.VarChar(64) // ACADEMIC, FACILITY, ACHIEVEMENT, ATTENDANCE
+  severity          String   @default("INFO") @db.VarChar(32) // INFO, WARNING, ACTION_REQUIRED
+  title             String   @db.VarChar(255)
+  description       String   @db.Text
+  supportingMetrics Json     @map("supporting_metrics")
+  suggestedAction   String?  @map("suggested_action") @db.Text
+  reviewStatus      String   @default("NEW") @map("review_status") @db.VarChar(32)
+  generatedAt       DateTime @default(now()) @map("generated_at") @db.Timestamptz
+
+  school            School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId, category])
+  @@map("ai_insights")
+}
+
+// ==========================================
+// 8. AUDIT LOGGING & SYSTEM AUDIT TRAIL
+// ==========================================
+
+model AuditLog {
+  id           BigInt   @id @default(autoincrement())
+  schoolId     BigInt   @map("school_id")
+  userId       BigInt?  @map("user_id")
+  action       String   @db.VarChar(64) // CREATE, UPDATE, DELETE, EXPORT, AI_PROMPT
+  resourceType String   @map("resource_type") @db.VarChar(64)
+  resourceId   String?  @map("resource_id") @db.VarChar(64)
+  details      Json?
+  ipAddress    String?  @map("ip_address") @db.VarChar(64)
+  userAgent    String?  @map("user_agent") @db.Text
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  school       School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  user         User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([schoolId, action])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
