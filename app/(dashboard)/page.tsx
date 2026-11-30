@@ -1,5 +1,13 @@
+/**
+ * School Intelligence Dashboard — Live Data
+ *
+ * Server Component: fetches aggregated stats from /api/v1/analytics/dashboard
+ * at request time so every page load reflects real data.
+ */
+
 import React from "react";
 import Link from "next/link";
+import { headers, cookies } from "next/headers";
 import {
   Users,
   GraduationCap,
@@ -7,10 +15,10 @@ import {
   BookOpen,
   Sparkles,
   ArrowRight,
-  Filter,
   Download,
   Calendar,
   Building2,
+  AlertTriangle,
 } from "lucide-react";
 import { MetricCard } from "@/components/dashboard/metric-card";
 import { AcademicTrendChart } from "@/components/dashboard/academic-trend-chart";
@@ -20,7 +28,84 @@ import { RecentActivityFeed } from "@/components/dashboard/recent-activity-feed"
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
-export default function DashboardPage() {
+// ---------------------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------------------
+
+interface DashboardStats {
+  totalStudents: number;
+  activeStudents: number;
+  totalTeachers: number;
+  totalClasses: number;
+  avgScore: number;
+  achievementsTotal: number;
+  facilityReportsPending: number;
+  facilityReportsTotal: number;
+  facilitiesGood: number;
+  facilitiesMinor: number;
+  facilitiesHeavy: number;
+  facilityHealthPct: number;
+}
+
+interface DashboardData {
+  stats: DashboardStats;
+  generatedAt: string;
+  dataSource: string;
+}
+
+// ---------------------------------------------------------------------------
+// Data fetching (server-side, forwards cookie for auth)
+// ---------------------------------------------------------------------------
+
+async function fetchDashboardData(): Promise<DashboardData | null> {
+  try {
+    const cookieStore = await cookies();
+    const sessionCookie = cookieStore.get("schoolmind_session");
+
+    // Build the absolute URL — required for server-side fetch in Next.js
+    const headerStore = await headers();
+    const host = headerStore.get("host") ?? "localhost:3000";
+    const proto = process.env.NODE_ENV === "production" ? "https" : "http";
+    const baseUrl = `${proto}://${host}`;
+
+    const res = await fetch(`${baseUrl}/api/v1/analytics/dashboard`, {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+        ...(sessionCookie ? { Cookie: `schoolmind_session=${sessionCookie.value}` } : {}),
+      },
+      // Revalidate every 60 seconds for near-real-time freshness
+      next: { revalidate: 60 },
+    });
+
+    if (!res.ok) return null;
+    const json = await res.json();
+    if (!json.success) return null;
+    return json.data as DashboardData;
+  } catch {
+    return null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+function fmt(n: number, decimals = 0): string {
+  return n.toLocaleString("id-ID", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Page Component
+// ---------------------------------------------------------------------------
+
+export default async function DashboardPage() {
+  const data = await fetchDashboardData();
+  const stats = data?.stats;
+
   const suggestedQueries = [
     "Berapa jumlah siswa aktif dan sebarannya per jurusan?",
     "Mata pelajaran apa yang memiliki tren nilai terendah semester ini?",
@@ -43,7 +128,13 @@ export default function DashboardPage() {
             </Badge>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Selamat datang kembali, <strong>Dr. H. Bambang Soedirman, M.Pd.</strong> Pantau kondisi akademik, operasional, dan sarana SMAN 1 Prestasi Nusantara.
+            Pantau kondisi akademik, operasional, dan sarana{" "}
+            <strong>SMAN 1 Prestasi Nusantara</strong> secara real-time.
+            {data && (
+              <span className="ml-1 text-emerald-600 dark:text-emerald-400">
+                ● Data diperbarui {new Date(data.generatedAt).toLocaleTimeString("id-ID")}
+              </span>
+            )}
           </p>
         </div>
 
@@ -70,45 +161,70 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      {/* API Error Banner */}
+      {!data && (
+        <div className="flex items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+          <AlertTriangle className="h-4 w-4 shrink-0" />
+          <span>
+            Gagal memuat data dari server. Pastikan database terhubung dan sesi aktif, lalu muat
+            ulang halaman.
+          </span>
+        </div>
+      )}
+
       {/* 2. Key Metrics Row */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard
           title="Total Siswa Aktif"
-          value="864"
-          change="+3.4%"
+          value={stats ? fmt(stats.activeStudents) : "—"}
+          change={stats ? `${fmt(stats.totalStudents)} Total` : undefined}
           isPositive={true}
-          subtitle="Tersebar di 24 rombel kelas"
+          subtitle={
+            stats
+              ? `${stats.totalClasses} Rombongan Belajar`
+              : "Memuat data..."
+          }
           icon={Users}
           iconColor="text-blue-600 bg-blue-50 dark:bg-blue-950/60 dark:text-blue-400"
-          badge="100% Terdata"
+          badge={stats ? "100% Terdata" : "Memuat..."}
         />
         <MetricCard
           title="Dewan Guru & Pendidik"
-          value="58"
-          subtitle="48 Tetap • 10 Guru Tamu"
+          value={stats ? fmt(stats.totalTeachers) : "—"}
+          subtitle="Pengajar Berdedikasi"
           icon={GraduationCap}
           iconColor="text-indigo-600 bg-indigo-50 dark:bg-indigo-950/60 dark:text-indigo-400"
-          badge="Rasio 1:15"
+          badge="Tim Pendidik"
         />
         <MetricCard
           title="Rata-rata Nilai Sekolah"
-          value="81.5"
-          change="+2.1 Poin"
-          isPositive={true}
-          subtitle="Melampaui KKM Standar (75.0)"
+          value={stats ? fmt(stats.avgScore, 1) : "—"}
+          change={stats && stats.avgScore >= 75 ? "+Melampaui KKM" : "Di Bawah KKM"}
+          isPositive={stats ? stats.avgScore >= 75 : true}
+          subtitle="KKM Standar Nasional: 75.0"
           icon={BookOpen}
           iconColor="text-emerald-600 bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-400"
-          badge="Tingkat Lulus 99.4%"
+          badge={stats ? `${fmt(stats.achievementsTotal)} Prestasi` : "—"}
         />
         <MetricCard
-          title="Kesiapan Sarana & Prasarana"
-          value="94.2%"
-          change="-0.8%"
-          isPositive={false}
-          subtitle="3 laporan insiden pending"
+          title="Kesehatan Sarana & Prasarana"
+          value={stats ? `${fmt(stats.facilityHealthPct, 1)}%` : "—"}
+          change={
+            stats
+              ? stats.facilityReportsPending > 0
+                ? `-${stats.facilityReportsPending} Laporan Pending`
+                : "✓ Semua Tertangani"
+              : undefined
+          }
+          isPositive={stats ? stats.facilityReportsPending === 0 : true}
+          subtitle={
+            stats
+              ? `${stats.facilitiesGood} Prima · ${stats.facilitiesMinor} Minor · ${stats.facilitiesHeavy} Berat`
+              : "Memuat data..."
+          }
           icon={Building2}
           iconColor="text-amber-600 bg-amber-50 dark:bg-amber-950/60 dark:text-amber-400"
-          badge="84 Unit Prima"
+          badge={stats ? `${fmt(stats.facilitiesGood)} Unit Prima` : "—"}
         />
       </div>
 
@@ -146,7 +262,8 @@ export default function DashboardPage() {
             </div>
 
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-              Ajukan pertanyaan analitik menggunakan bahasa Indonesia alami. Asisten akan memverifikasi data riil dari basis data sekolah Anda tanpa halusinasi.
+              Ajukan pertanyaan analitik menggunakan bahasa Indonesia alami. Asisten akan
+              memverifikasi data riil dari basis data sekolah Anda tanpa halusinasi.
             </p>
 
             <div className="space-y-1.5 pt-1">
@@ -159,7 +276,7 @@ export default function DashboardPage() {
                   href={`/assistant?q=${encodeURIComponent(query)}`}
                   className="block rounded-lg border border-slate-200/70 bg-white p-2 text-[11px] font-medium text-slate-700 hover:border-indigo-400 hover:text-indigo-600 dark:border-slate-800 dark:bg-slate-900/80 dark:text-slate-300 dark:hover:text-indigo-400 transition-colors truncate"
                 >
-                  "{query}"
+                  &ldquo;{query}&rdquo;
                 </Link>
               ))}
             </div>
@@ -175,6 +292,15 @@ export default function DashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* 6. Data source footer */}
+      {data && (
+        <p className="text-center text-[10px] text-slate-400 dark:text-slate-600 pb-2">
+          Sumber data:{" "}
+          <span className="font-mono">{data.dataSource}</span> ·{" "}
+          Diperbarui: {new Date(data.generatedAt).toLocaleString("id-ID")}
+        </p>
+      )}
     </div>
   );
 }
