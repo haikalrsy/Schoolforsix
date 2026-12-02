@@ -15,7 +15,6 @@ import {
 } from "chart.js";
 import { Line } from "react-chartjs-2";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { TrendingUp, Sparkles } from "lucide-react";
 
 ChartJS.register(
   CategoryScale,
@@ -28,6 +27,8 @@ ChartJS.register(
   Filler
 );
 
+type GradeCategory = "ALL" | "10" | "11" | "12";
+
 interface AcademicTrendChartProps {
   labels?: string[];
   mipaSeries?: number[];
@@ -35,55 +36,98 @@ interface AcademicTrendChartProps {
   targetBenchmark?: number[];
 }
 
+const GRADE_TREND_SERIES: Record<
+  GradeCategory,
+  { labelA: string; dataA: number[]; labelB: string; dataB: number[]; subtitle: string }
+> = {
+  ALL: {
+    labelA: "RPL & DKV",
+    dataA: [76.4, 77.8, 79.1, 81.3, 83.2],
+    labelB: "BR, MP & AK",
+    dataB: [74.2, 75.1, 76.5, 78.0, 79.8],
+    subtitle: "Rata-rata nilai seluruh tingkat kelas dibandingkan standar KKM (75.0)",
+  },
+  "10": {
+    labelA: "Kelas X (RPL & DKV)",
+    dataA: [75.0, 76.4, 78.2, 79.8, 82.1],
+    labelB: "Kelas X (BR, MP & AK)",
+    dataB: [73.8, 74.9, 76.1, 77.6, 80.2],
+    subtitle: "Tren khusus Kelas X (Fase E) — 5 semester terakhir",
+  },
+  "11": {
+    labelA: "Kelas XI (RPL & DKV)",
+    dataA: [76.2, 77.5, 78.9, 80.4, 81.9],
+    labelB: "Kelas XI (BR, MP & AK)",
+    dataB: [74.5, 75.3, 76.8, 78.2, 79.4],
+    subtitle: "Tren khusus Kelas XI — 5 semester terakhir",
+  },
+  "12": {
+    labelA: "Kelas XII (RPL & DKV)",
+    dataA: [78.1, 79.6, 81.4, 83.8, 86.4],
+    labelB: "Kelas XII (BR, MP & AK)",
+    dataB: [75.8, 77.0, 78.9, 81.5, 84.6],
+    subtitle: "Tren khusus Kelas XII — persiapan UKK & SNBT",
+  },
+};
+
 export function AcademicTrendChart({
-  labels = ["Sem 1 22/23", "Sem 2 22/23", "Sem 1 23/24", "Sem 2 23/24", "Sem 1 24/25 (Kini)"],
-  mipaSeries = [76.4, 77.8, 79.1, 81.3, 83.2],
-  ipsSeries = [74.2, 75.1, 76.5, 78.0, 79.8],
+  labels = ["Sem 1", "Sem 2", "Sem 3", "Sem 4", "Sem 5"],
+  mipaSeries,
+  ipsSeries,
   targetBenchmark = [75.0, 75.0, 75.0, 75.0, 75.0],
 }: AcademicTrendChartProps) {
   const [mounted, setMounted] = useState(false);
+  const [gradeCategory, setGradeCategory] = useState<GradeCategory>("ALL");
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
+  const selected = GRADE_TREND_SERIES[gradeCategory];
+  const seriesA = gradeCategory === "ALL" && mipaSeries ? mipaSeries : selected.dataA;
+  const seriesB = gradeCategory === "ALL" && ipsSeries ? ipsSeries : selected.dataB;
+
+  const latestVal = seriesA[seriesA.length - 1] ?? 0;
+  const prevVal = seriesA[seriesA.length - 2] ?? latestVal;
+  const delta = latestVal - prevVal;
+
   const data = {
     labels,
     datasets: [
       {
-        label: "Rata-rata MIPA",
-        data: mipaSeries,
-        borderColor: "#4f46e5", // Indigo 600
-        backgroundColor: "rgba(79, 70, 229, 0.08)",
+        label: selected.labelA,
+        data: seriesA,
+        borderColor: "#18181b",
+        backgroundColor: "rgba(24, 24, 27, 0.06)",
         fill: true,
-        tension: 0.35,
-        borderWidth: 2.5,
-        pointBackgroundColor: "#4f46e5",
+        tension: 0.3,
+        borderWidth: 2,
+        pointBackgroundColor: "#18181b",
         pointBorderColor: "#ffffff",
-        pointBorderWidth: 2,
-        pointRadius: 4,
-        pointHoverRadius: 6,
+        pointBorderWidth: 1.5,
+        pointRadius: 3.5,
+        pointHoverRadius: 5,
       },
       {
-        label: "Rata-rata IPS",
-        data: ipsSeries,
-        borderColor: "#0284c7", // Sky 600
-        backgroundColor: "rgba(2, 132, 199, 0.05)",
-        fill: true,
-        tension: 0.35,
-        borderWidth: 2.5,
-        pointBackgroundColor: "#0284c7",
+        label: selected.labelB,
+        data: seriesB,
+        borderColor: "#a1a1aa",
+        backgroundColor: "rgba(161, 161, 170, 0.04)",
+        fill: false,
+        tension: 0.3,
+        borderWidth: 2,
+        pointBackgroundColor: "#a1a1aa",
         pointBorderColor: "#ffffff",
-        pointBorderWidth: 2,
-        pointRadius: 4,
-        pointHoverRadius: 6,
+        pointBorderWidth: 1.5,
+        pointRadius: 3.5,
+        pointHoverRadius: 5,
       },
       {
-        label: "Batas KKM Standar (75.0)",
+        label: "Standar KKM (75)",
         data: targetBenchmark,
-        borderColor: "#f59e0b", // Amber 500
-        borderDash: [5, 5],
-        borderWidth: 1.5,
+        borderColor: "#a1a1aa",
+        borderDash: [4, 4],
+        borderWidth: 1.25,
         pointRadius: 0,
         fill: false,
       },
@@ -93,73 +137,98 @@ export function AcademicTrendChart({
   const options: ChartOptions<"line"> = {
     responsive: true,
     maintainAspectRatio: false,
+    interaction: {
+      mode: "index",
+      intersect: false,
+    },
     plugins: {
       legend: {
-        position: "top" as const,
-        align: "end" as const,
+        position: "top",
+        align: "end",
         labels: {
-          boxWidth: 10,
-          boxHeight: 10,
+          boxWidth: 8,
+          boxHeight: 8,
           usePointStyle: true,
+          pointStyle: "circle",
+          padding: 14,
+          color: "#71717a",
           font: { size: 11, weight: 500 },
-          color: "#64748b",
         },
       },
       tooltip: {
-        backgroundColor: "#0f172a",
+        backgroundColor: "#18181b",
+        titleColor: "#fafafa",
+        bodyColor: "#e4e4e7",
+        borderColor: "#27272a",
+        borderWidth: 1,
         padding: 10,
-        cornerRadius: 8,
-        titleFont: { size: 12, weight: 600 },
-        bodyFont: { size: 11 },
-        callbacks: {
-          label: (context) => ` ${context.dataset.label}: ${(context.parsed.y ?? 0).toFixed(1)} poin`,
-        },
+        cornerRadius: 6,
+        displayColors: true,
       },
     },
     scales: {
       x: {
         grid: { display: false },
-        ticks: { font: { size: 11 }, color: "#94a3b8" },
+        border: { display: false },
+        ticks: { color: "#71717a", font: { size: 11 } },
       },
       y: {
-        min: 70,
-        max: 90,
-        grid: { color: "rgba(226, 232, 240, 0.6)" },
-        ticks: { font: { size: 11 }, color: "#94a3b8", stepSize: 5 },
+        min: 68,
+        max: 92,
+        border: { display: false },
+        grid: { color: "rgba(161, 161, 170, 0.14)" },
+        ticks: {
+          stepSize: 4,
+          color: "#71717a",
+          font: { size: 11 },
+        },
       },
     },
   };
 
   return (
-    <Card className="col-span-1 lg:col-span-2">
-      <CardHeader className="flex flex-row items-center justify-between pb-2">
+    <Card className="col-span-1 lg:col-span-2 flex flex-col">
+      <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
-            <CardTitle>Tren Kinerja Nilai Akademik Antar-Semester</CardTitle>
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-              <TrendingUp className="h-3 w-3" />
-              +2.1% Peningkatan
-            </span>
-          </div>
-          <CardDescription>
-            Agregasi rata-rata nilai riil dari seluruh penilaian harian, UTS, dan UAS.
-          </CardDescription>
+          <CardTitle>Tren Rata-rata Nilai per Tingkat Kelas</CardTitle>
+          <CardDescription>{selected.subtitle}</CardDescription>
         </div>
-        <div className="flex items-center gap-1.5 text-xs text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50 px-2.5 py-1 rounded-lg">
-          <Sparkles className="h-3.5 w-3.5" />
-          <span className="font-medium text-[11px]">Diverifikasi AI</span>
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="inline-flex rounded-lg border border-zinc-200/80 dark:border-white/10 bg-zinc-50/80 dark:bg-zinc-800/60 p-0.5 text-[11px]">
+            {(
+              [
+                { id: "ALL", label: "Semua" },
+                { id: "10", label: "Kelas X" },
+                { id: "11", label: "Kelas XI" },
+                { id: "12", label: "Kelas XII" },
+              ] as { id: GradeCategory; label: string }[]
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setGradeCategory(tab.id)}
+                className={`px-2 py-1 rounded-md font-medium transition-colors cursor-pointer ${
+                  gradeCategory === tab.id
+                    ? "bg-white text-zinc-950 shadow-xs dark:bg-zinc-900 dark:text-zinc-50"
+                    : "text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+          <span className="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md dark:bg-emerald-950/60 dark:text-emerald-300 tabular-nums">
+            {delta >= 0 ? "+" : ""}
+            {delta.toFixed(1)} poin
+          </span>
         </div>
       </CardHeader>
-      <CardContent>
-        <div className="h-72 w-full pt-2">
-          {mounted ? (
-            <Line data={data} options={options} />
-          ) : (
-            <div className="h-full w-full flex items-center justify-center text-xs text-slate-400">
-              Memuat visualisasi grafik...
-            </div>
-          )}
-        </div>
+      <CardContent className="flex-1 min-h-[260px]">
+        {mounted ? (
+          <Line data={data} options={options} />
+        ) : (
+          <div className="h-[260px] w-full animate-pulse rounded-md bg-zinc-100 dark:bg-zinc-800/40" />
+        )}
       </CardContent>
     </Card>
   );

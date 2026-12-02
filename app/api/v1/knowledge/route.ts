@@ -1,18 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import {
-  INITIAL_KNOWLEDGE_DOCS,
   canViewDocument,
   chunkText,
   KnowledgeDoc,
 } from "@/lib/rag/knowledge-store";
+import {
+  getKnowledgeDocs,
+  addKnowledgeDoc,
+  appendAuditLog,
+} from "@/lib/data/runtime-store";
+import { parseJsonBody } from "@/lib/validation/http";
 import { z } from "zod";
 
 const uploadSchema = z.object({
-  title: z.string().min(3, "Judul dokumen minimal 3 karakter"),
+  title: z.string().trim().min(3, "Judul dokumen minimal 3 karakter").max(160),
   category: z.enum(["REGULATION", "CURRICULUM", "SOP", "GENERAL"]),
   visibilityRole: z.enum(["ALL", "TEACHER_AND_UP", "ADMIN_ONLY"]).default("ALL"),
-  content: z.string().min(20, "Konten teks dokumen minimal 20 karakter"),
+  content: z.string().trim().min(20, "Konten teks dokumen minimal 20 karakter").max(50000),
 });
 
 export async function GET() {
@@ -22,19 +27,20 @@ export async function GET() {
       return NextResponse.json({ success: false, error: "Sesi tidak valid." }, { status: 401 });
     }
 
-    const authorizedDocs = INITIAL_KNOWLEDGE_DOCS.filter((d) =>
-      canViewDocument(d, user.role)
-    ).map((d) => ({
-      id: d.id,
-      title: d.title,
-      category: d.category,
-      visibilityRole: d.visibilityRole,
-      indexingStatus: d.indexingStatus,
-      fileSize: d.fileSize,
-      chunkCount: d.chunkCount,
-      uploadedAt: d.uploadedAt,
-      preview: d.content.slice(0, 180) + "...",
-    }));
+    const docs = await getKnowledgeDocs();
+    const authorizedDocs = docs
+      .filter((d) => canViewDocument(d, user.role))
+      .map((d) => ({
+        id: d.id,
+        title: d.title,
+        category: d.category,
+        visibilityRole: d.visibilityRole,
+        indexingStatus: d.indexingStatus,
+        fileSize: d.fileSize,
+        chunkCount: d.chunkCount,
+        uploadedAt: d.uploadedAt,
+        preview: d.content.slice(0, 180) + (d.content.length > 180 ? "..." : ""),
+      }));
 
     return NextResponse.json({
       success: true,
@@ -61,8 +67,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const body = await req.json();
-    const parsed = uploadSchema.safeParse(body);
+    const bodyResult = await parseJsonBody(req);
+    if (!bodyResult.ok) return bodyResult.response;
+
+    const parsed = uploadSchema.safeParse(bodyResult.data);
     if (!parsed.success) {
       return NextResponse.json(
         { success: false, error: "Validasi dokumen gagal", details: parsed.error.format() },
@@ -83,11 +91,25 @@ export async function POST(req: NextRequest) {
       content: parsed.data.content,
     };
 
+    await addKnowledgeDoc(newDoc);
+
+    await appendAuditLog({
+      actor: user.fullName,
+      role: user.role,
+      action: "UPLOAD_DOC",
+      resource: `knowledge_documents:${newDoc.id}`,
+      details: `Mengindeks "${newDoc.title}" (${newDoc.visibilityRole}, ${chunks.length} chunk)`,
+      ip: req.headers.get("x-forwarded-for") || "127.0.0.1",
+    });
+
     return NextResponse.json(
       {
         success: true,
         message: `Dokumen "${newDoc.title}" berhasil diindeks menjadi ${chunks.length} potongan vektor.`,
-        data: newDoc,
+        data: {
+          ...newDoc,
+          preview: newDoc.content.slice(0, 180) + (newDoc.content.length > 180 ? "..." : ""),
+        },
       },
       { status: 201 }
     );

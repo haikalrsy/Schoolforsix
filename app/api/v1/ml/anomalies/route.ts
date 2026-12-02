@@ -1,9 +1,9 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { detectFacilityAnomalies } from "@/lib/ml/facility-anomaly";
-import { INITIAL_FACILITIES, INITIAL_FACILITY_REPORTS } from "@/lib/data/mock-school-data";
+import { getFacilities, getFacilityReports, appendAuditLog } from "@/lib/data/runtime-store";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
     const user = await getCurrentUser();
     if (!user) {
@@ -17,7 +17,17 @@ export async function GET() {
       );
     }
 
-    const result = detectFacilityAnomalies(INITIAL_FACILITIES, INITIAL_FACILITY_REPORTS);
+    const [facilities, liveReports] = await Promise.all([getFacilities(), getFacilityReports()]);
+    const result = detectFacilityAnomalies(facilities, liveReports);
+
+    await appendAuditLog({
+      actor: user.fullName,
+      role: user.role,
+      action: "ML_RUN",
+      resource: "model:facility_anomaly_zscore",
+      details: `Deteksi anomali sarpras: ${result.anomalies.length} anomali terdeteksi dari data sarpras`,
+      ip: req.headers.get("x-forwarded-for") || "127.0.0.1",
+    });
 
     return NextResponse.json({
       success: true,

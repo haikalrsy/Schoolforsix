@@ -1,9 +1,15 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { runStudentSegmentation } from "@/lib/ml/student-clustering";
-import { INITIAL_STUDENTS } from "@/lib/data/mock-school-data";
+import { getStudents, appendAuditLog } from "@/lib/data/runtime-store";
+import { extractQueryParams } from "@/lib/validation/http";
+import { z } from "zod";
 
-export async function GET() {
+const clusterQuerySchema = z.object({
+  k: z.coerce.number().int().min(2).max(5).default(3),
+});
+
+export async function GET(req: NextRequest) {
   try {
     const user = await getCurrentUser();
     if (!user) {
@@ -17,7 +23,24 @@ export async function GET() {
       );
     }
 
-    const result = runStudentSegmentation(INITIAL_STUDENTS, 3);
+    const parsed = clusterQuerySchema.safeParse(extractQueryParams(req));
+    if (!parsed.success) {
+      return NextResponse.json(
+        { success: false, error: "Parameter klaster (k) harus antara 2 hingga 5." },
+        { status: 400 }
+      );
+    }
+
+    const result = runStudentSegmentation(await getStudents(), parsed.data.k);
+
+    await appendAuditLog({
+      actor: user.fullName,
+      role: user.role,
+      action: "ML_RUN",
+      resource: `model:student_kmeans_k${parsed.data.k}`,
+      details: `Segmentasi ${result.totalAnalyzed} siswa menjadi ${result.clusters.length} klaster`,
+      ip: req.headers.get("x-forwarded-for") || "127.0.0.1",
+    });
 
     return NextResponse.json({
       success: true,

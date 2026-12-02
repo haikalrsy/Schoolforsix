@@ -9,190 +9,277 @@ import {
   GraduationCap,
   Layers,
   BookOpen,
-  Wrench,
   Bot,
   TrendingUp,
-  AlertTriangle,
   Lightbulb,
   FileText,
   FileCheck2,
   ShieldCheck,
   History,
-  ChevronLeft,
-  ChevronRight,
-  Sparkles,
+  PanelLeftClose,
+  PanelLeftOpen,
+  X,
+  Lock,
+  ArrowLeftRight,
+  ClipboardCheck,
+  Award,
 } from "lucide-react";
 import { cn } from "@/components/ui/card";
 import { UserRoleName } from "@/types/rbac";
 
 interface SidebarProps {
   currentRole?: UserRoleName;
-  onRoleChange?: (role: UserRoleName) => void;
+  userName?: string;
+  mobileOpen?: boolean;
+  onMobileClose?: () => void;
 }
 
-export function Sidebar({ currentRole = "SCHOOL_PRINCIPAL", onRoleChange }: SidebarProps) {
+const ROLE_ALLOWED_ROUTES: Record<string, UserRoleName[]> = {
+  "/analytics/predictive": ["SUPER_ADMIN", "SCHOOL_PRINCIPAL"],
+  "/settings/users": ["SUPER_ADMIN", "SCHOOL_PRINCIPAL", "ADMIN_STAFF"],
+  "/settings/audit": ["SUPER_ADMIN"],
+  "/reports": ["SUPER_ADMIN", "SCHOOL_PRINCIPAL", "ADMIN_STAFF"],
+  "/knowledge": ["SUPER_ADMIN", "SCHOOL_PRINCIPAL", "TEACHER", "ADMIN_STAFF"],
+  "/insights": ["SUPER_ADMIN", "SCHOOL_PRINCIPAL", "TEACHER"],
+};
+
+const ROLE_LABELS: Record<UserRoleName, string> = {
+  SUPER_ADMIN: "Admin Utama",
+  SCHOOL_PRINCIPAL: "Kepala Sekolah",
+  TEACHER: "Guru",
+  ADMIN_STAFF: "Staf Tata Usaha",
+  STUDENT: "Siswa",
+  PARENT: "Orang Tua / Wali",
+};
+
+const NAVIGATION_GROUPS = [
+  {
+    title: "Menu Utama",
+    items: [
+      { name: "Beranda", href: "/", icon: LayoutDashboard },
+      { name: "Tanya Asisten", href: "/assistant", icon: Bot },
+      { name: "Tryout TKA & SNBT", href: "/tryout", icon: ClipboardCheck },
+      { name: "Sertifikat & Scan AI", href: "/certificates", icon: Award },
+    ],
+  },
+  {
+    title: "Data Sekolah",
+    items: [
+      { name: "Data Siswa", href: "/data-center/students", icon: Users },
+      { name: "Data Guru", href: "/data-center/teachers", icon: GraduationCap },
+      { name: "Kelas & Pelajaran", href: "/data-center/classes", icon: Layers },
+      { name: "Daftar Nilai", href: "/data-center/academics", icon: BookOpen },
+    ],
+  },
+  {
+    title: "Pantau & Laporan",
+    items: [
+      { name: "Perkiraan Nilai", href: "/analytics/predictive", icon: TrendingUp },
+      { name: "Saran Pintar", href: "/insights", icon: Lightbulb },
+      { name: "Panduan Sekolah", href: "/knowledge", icon: FileText },
+      { name: "Cetak Laporan", href: "/reports", icon: FileCheck2 },
+    ],
+  },
+  {
+    title: "Pengaturan",
+    items: [
+      { name: "Akun Pengguna", href: "/settings/users", icon: ShieldCheck },
+      { name: "Catatan Aktivitas", href: "/settings/audit", icon: History },
+    ],
+  },
+];
+
+export function Sidebar({
+  currentRole = "SCHOOL_PRINCIPAL",
+  userName,
+  mobileOpen = false,
+  onMobileClose,
+}: SidebarProps) {
   const [collapsed, setCollapsed] = useState(false);
   const pathname = usePathname();
 
-  const navigationGroups = [
-    {
-      title: "Core",
-      items: [
-        { name: "Dashboard", href: "/", icon: LayoutDashboard },
-        { name: "AI Assistant", href: "/assistant", icon: Bot, highlight: true },
-      ],
-    },
-    {
-      title: "School Data Center",
-      items: [
-        { name: "Siswa & Profil", href: "/data-center/students", icon: Users },
-        { name: "Dewan Guru", href: "/data-center/teachers", icon: GraduationCap },
-        { name: "Kelas & Jadwal", href: "/data-center/classes", icon: Layers },
-        { name: "Nilai Akademik", href: "/data-center/academics", icon: BookOpen },
-        { name: "Fasilitas & Aset", href: "/data-center/facilities", icon: Wrench },
-      ],
-    },
-    {
-      title: "AI & Analytics Hub",
-      items: [
-        { name: "Prediksi Akademik", href: "/analytics/predictive", icon: TrendingUp },
-        { name: "Deteksi Anomali", href: "/analytics/anomalies", icon: AlertTriangle },
-        { name: "Pusat Insight AI", href: "/insights", icon: Lightbulb },
-        { name: "Dokumen RAG", href: "/knowledge", icon: FileText },
-        { name: "Laporan Cerdas", href: "/reports", icon: FileCheck2 },
-      ],
-    },
-    {
-      title: "Governance",
-      items: [
-        { name: "Manajemen User", href: "/settings/users", icon: ShieldCheck },
-        { name: "Audit Trail", href: "/settings/audit", icon: History },
-      ],
-    },
-  ];
-
-  return (
-    <aside
-      className={cn(
-        "relative flex flex-col border-r border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-950 transition-all duration-300 ease-in-out z-20 select-none",
-        collapsed ? "w-20" : "w-64"
-      )}
-    >
+  const sidebarContent = (isMobileDrawer: boolean) => (
+    <div className="flex h-full flex-col bg-white/60 backdrop-blur-2xl dark:bg-[#0c0c0e]/70 select-none">
       {/* Brand Header */}
-      <div className="flex h-16 items-center justify-between px-4 border-b border-slate-100 dark:border-slate-900">
-        <Link href="/" className="flex items-center gap-2.5 overflow-hidden">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-blue-600 text-white shadow-md shadow-indigo-500/20">
-            <Sparkles className="h-4 w-4 animate-pulse" />
-          </div>
-          {!collapsed && (
-            <div className="flex flex-col">
-              <span className="text-sm font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-1.5">
-                SchoolMind
-                <span className="text-[10px] font-semibold bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400 px-1.5 py-0.2 rounded-full border border-indigo-200/60 dark:border-indigo-800/40">
-                  AI
-                </span>
+      <div className="flex h-14 items-center justify-between px-3.5 border-b border-zinc-200/70 dark:border-white/10">
+        <Link
+          href="/"
+          onClick={() => isMobileDrawer && onMobileClose?.()}
+          className="flex items-center gap-2.5 overflow-hidden"
+        >
+          <img
+            src="/images/logo-smkn46.png"
+            alt="Logo SMKN 46 Jakarta"
+            className="h-8 w-8 shrink-0 rounded-lg object-contain bg-white/90 p-0.5 border border-zinc-200/70 shadow-xs"
+          />
+          {(!collapsed || isMobileDrawer) && (
+            <div className="flex flex-col leading-none">
+              <span className="text-[13px] font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+                SchoolForSix
               </span>
-              <span className="text-[10px] text-slate-400 font-medium truncate max-w-[140px]">
-                Intelligence Platform
+              <span className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5 truncate max-w-[136px]">
+                SMKN 46 Jakarta
               </span>
             </div>
           )}
         </Link>
-        <button
-          onClick={() => setCollapsed(!collapsed)}
-          className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 transition-colors"
-          title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-        >
-          {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
-        </button>
+
+        {isMobileDrawer ? (
+          <button
+            type="button"
+            onClick={onMobileClose}
+            className="flex h-7 w-7 items-center justify-center rounded-md text-zinc-500 hover:bg-zinc-200/60 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100 transition-colors cursor-pointer"
+            aria-label="Tutup menu"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setCollapsed(!collapsed)}
+            className="flex h-7 w-7 items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-200/60 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 transition-colors cursor-pointer"
+            title={collapsed ? "Perluas menu" : "Ciutkan menu"}
+          >
+            {collapsed ? (
+              <PanelLeftOpen className="h-3.5 w-3.5" />
+            ) : (
+              <PanelLeftClose className="h-3.5 w-3.5" />
+            )}
+          </button>
+        )}
       </div>
 
       {/* Navigation List */}
-      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
-        {navigationGroups.map((group, groupIdx) => (
-          <div key={groupIdx} className="space-y-1">
-            {!collapsed && (
-              <h4 className="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400/80 mb-2">
+      <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-5" aria-label="Sidebar">
+        {NAVIGATION_GROUPS.map((group) => (
+          <div key={group.title} className="space-y-0.5">
+            {(!collapsed || isMobileDrawer) && (
+              <div className="px-2.5 pb-1.5 text-[11px] font-medium text-zinc-400 dark:text-zinc-500">
                 {group.title}
-              </h4>
+              </div>
             )}
             {group.items.map((item) => {
-              const isActive = pathname === item.href;
+              const isActive =
+                item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
               const Icon = item.icon;
+              const allowedRoles = ROLE_ALLOWED_ROUTES[item.href];
+              const isRestricted = allowedRoles ? !allowedRoles.includes(currentRole) : false;
 
               return (
                 <Link
                   key={item.href}
                   href={item.href}
+                  onClick={() => isMobileDrawer && onMobileClose?.()}
                   className={cn(
-                    "group flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium transition-all duration-150",
+                    "group flex items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-[13px] transition-all duration-150",
                     isActive
-                      ? "bg-indigo-600 text-white shadow-xs font-semibold"
-                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-900 dark:hover:text-slate-200",
-                    item.highlight && !isActive && "text-indigo-600 dark:text-indigo-400 font-semibold",
-                    collapsed && "justify-center px-0"
+                      ? "bg-white/95 text-zinc-950 font-medium shadow-[0_1px_4px_rgba(0,0,0,0.06)] dark:bg-white/10 dark:text-zinc-50 dark:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"
+                      : isRestricted
+                      ? "text-zinc-400 hover:bg-white/50 dark:text-zinc-600 dark:hover:bg-zinc-800/30"
+                      : "text-zinc-600 hover:bg-white/65 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-zinc-200",
+                    collapsed && !isMobileDrawer && "justify-center px-0"
                   )}
-                  title={collapsed ? item.name : undefined}
+                  title={
+                    collapsed && !isMobileDrawer
+                      ? isRestricted
+                        ? `${item.name} (Khusus Pimpinan / Admin)`
+                        : item.name
+                      : isRestricted
+                      ? "Menu ini khusus untuk peran tertentu"
+                      : undefined
+                  }
                 >
                   <Icon
                     className={cn(
                       "h-4 w-4 shrink-0 transition-colors",
                       isActive
-                        ? "text-white"
-                        : item.highlight
                         ? "text-indigo-600 dark:text-indigo-400"
-                        : "text-slate-500 group-hover:text-slate-800 dark:text-slate-400 dark:group-hover:text-slate-200"
+                        : isRestricted
+                        ? "text-zinc-300 dark:text-zinc-600"
+                        : "text-zinc-400 group-hover:text-zinc-700 dark:text-zinc-500 dark:group-hover:text-zinc-300"
                     )}
                   />
-                  {!collapsed && (
-                    <span className="flex-1 truncate">{item.name}</span>
-                  )}
-                  {!collapsed && item.highlight && !isActive && (
-                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
-                      Grok
-                    </span>
+                  {(!collapsed || isMobileDrawer) && (
+                    <>
+                      <span className="flex-1 truncate">{item.name}</span>
+                      {isRestricted && (
+                        <Lock className="h-3 w-3 text-zinc-300 dark:text-zinc-600 shrink-0" />
+                      )}
+                    </>
                   )}
                 </Link>
               );
             })}
           </div>
         ))}
-      </div>
+      </nav>
 
-      {/* Role Switcher Sandbox (For Multi-Persona Demo & Verification) */}
-      <div className="p-3 border-t border-slate-100 dark:border-slate-900 bg-slate-50/60 dark:bg-slate-900/40">
-        {!collapsed ? (
-          <div className="space-y-1.5">
+      {/* Active Session Role Footer */}
+      <div className="p-3 border-t border-zinc-200/70 dark:border-white/10">
+        {!collapsed || isMobileDrawer ? (
+          <div className="rounded-lg border border-zinc-200/80 bg-white/70 backdrop-blur-sm px-2.5 py-2 dark:border-white/10 dark:bg-zinc-900/60 space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider">
-                Persona Simulasi:
+              <span className="text-[10px] font-medium text-zinc-400 dark:text-zinc-500">
+                Masuk sebagai
               </span>
-              <span className="text-[10px] font-semibold text-indigo-600 dark:text-indigo-400">
-                Active
+              <span className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                Aktif
               </span>
             </div>
-            <select
-              value={currentRole}
-              onChange={(e) => onRoleChange?.(e.target.value as UserRoleName)}
-              className="w-full text-xs font-medium bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md py-1 px-2 text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-1 focus:ring-indigo-500"
+            <div className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate">
+              {ROLE_LABELS[currentRole]}
+            </div>
+            {userName && (
+              <div className="text-[10px] text-zinc-500 dark:text-zinc-400 truncate">
+                {userName}
+              </div>
+            )}
+            <Link
+              href="/login"
+              onClick={() => isMobileDrawer && onMobileClose?.()}
+              className="mt-1 flex items-center justify-center gap-1.5 rounded-md border border-zinc-200 bg-zinc-50/80 px-2 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800/80 dark:text-zinc-300 dark:hover:bg-zinc-700/70 transition-colors"
             >
-              <option value="SUPER_ADMIN">SUPER_ADMIN (Global Admin)</option>
-              <option value="SCHOOL_PRINCIPAL">SCHOOL_PRINCIPAL (Kepsek)</option>
-              <option value="TEACHER">TEACHER (Guru Pengampu)</option>
-              <option value="ADMIN_STAFF">ADMIN_STAFF (Tata Usaha)</option>
-              <option value="STUDENT">STUDENT (Siswa)</option>
-              <option value="PARENT">PARENT (Orang Tua / Wali)</option>
-            </select>
+              <ArrowLeftRight className="h-3 w-3" />
+              <span>Ganti Akun</span>
+            </Link>
           </div>
         ) : (
-          <div
-            className="flex items-center justify-center p-1 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 font-bold text-xs"
-            title={`Active Persona: ${currentRole}`}
+          <Link
+            href="/login"
+            className="flex h-7 items-center justify-center rounded-md border border-zinc-200 bg-white/80 text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 font-semibold text-[11px]"
+            title={`Masuk sebagai: ${ROLE_LABELS[currentRole]} — Klik untuk ganti akun`}
           >
             {currentRole.substring(0, 2)}
-          </div>
+          </Link>
         )}
       </div>
-    </aside>
+    </div>
+  );
+
+  return (
+    <>
+      <aside
+        className={cn(
+          "hidden lg:flex flex-col border-r border-zinc-200/70 dark:border-white/10 transition-[width] duration-200 ease-out shrink-0 z-20",
+          collapsed ? "w-16" : "w-60"
+        )}
+      >
+        {sidebarContent(false)}
+      </aside>
+
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div
+            className="fixed inset-0 bg-zinc-950/40 backdrop-blur-xs"
+            onClick={onMobileClose}
+            aria-hidden="true"
+          />
+          <aside className="relative flex w-64 max-w-[80vw] flex-col border-r border-zinc-200 dark:border-zinc-800 shadow-xl z-10">
+            {sidebarContent(true)}
+          </aside>
+        </div>
+      )}
+    </>
   );
 }

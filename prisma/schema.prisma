@@ -33,6 +33,7 @@ model School {
   knowledgeDocuments KnowledgeDocument[]
   aiInsights         AiInsight[]
   auditLogs          AuditLog[]
+  tryoutAttempts     TryoutAttempt[]
 
   @@map("schools")
 }
@@ -119,6 +120,7 @@ model RolePermission {
 
 model StudentProfile {
   id             BigInt          @id @default(autoincrement())
+  externalId     String?         @unique @map("external_id") @db.VarChar(64)
   userId         BigInt          @unique @map("user_id")
   nisn           String          @unique @db.VarChar(20)
   nis            String          @db.VarChar(20)
@@ -127,6 +129,8 @@ model StudentProfile {
   birthPlace     String?         @map("birth_place") @db.VarChar(100)
   enrollmentYear Int             @map("enrollment_year")
   academicStatus String          @default("active") @map("academic_status") @db.VarChar(32)
+  gpa            Decimal?        @db.Decimal(5, 2)
+  attendancePct  Decimal?        @map("attendance_pct") @db.Decimal(5, 2)
   createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz
   updatedAt      DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -143,9 +147,13 @@ model StudentProfile {
 
 model TeacherProfile {
   id               BigInt         @id @default(autoincrement())
+  externalId       String?        @unique @map("external_id") @db.VarChar(64)
   userId           BigInt         @unique @map("user_id")
   nip              String?        @unique @db.VarChar(30)
   nuptk            String?        @db.VarChar(30)
+  gender           String?        @db.VarChar(10)
+  phone            String?        @db.VarChar(32)
+  assignedClasses  String[]       @default([]) @map("assigned_classes")
   employmentStatus String         @default("permanent") @map("employment_status") @db.VarChar(32)
   specialization   String?        @db.VarChar(100)
   educationLevel   String?        @map("education_level") @db.VarChar(50)
@@ -273,9 +281,11 @@ model ClassSubject {
 
 model AcademicRecord {
   id             BigInt         @id @default(autoincrement())
+  externalId     String?        @unique @map("external_id") @db.VarChar(64)
   classSubjectId BigInt         @map("class_subject_id")
   studentId      BigInt         @map("student_id")
-  assessmentType String         @map("assessment_type") @db.VarChar(32) // QUIZ, ASSIGNMENT, MIDTERM, FINAL
+  semester       String         @default("Semester 1") @db.VarChar(32)
+  assessmentType String         @map("assessment_type") @db.VarChar(32) // UH1, UH2, PTS, PAS, TKA
   score          Decimal        @db.Decimal(5, 2)
   letterGrade    String?        @map("letter_grade") @db.VarChar(4)
   notes          String?        @db.Text
@@ -314,6 +324,7 @@ model Achievement {
 
 model Facility {
   id              BigInt           @id @default(autoincrement())
+  externalId      String?          @unique @map("external_id") @db.VarChar(64)
   schoolId        BigInt           @map("school_id")
   code            String           @unique @db.VarChar(32)
   name            String           @db.VarChar(255)
@@ -332,8 +343,11 @@ model Facility {
 
 model FacilityReport {
   id             BigInt    @id @default(autoincrement())
+  externalId     String?   @unique @map("external_id") @db.VarChar(64)
   facilityId     BigInt    @map("facility_id")
   reporterUserId BigInt    @map("reporter_user_id")
+  reporterName   String?   @map("reporter_name") @db.VarChar(128)
+  reporterRole   String?   @map("reporter_role") @db.VarChar(64)
   title          String    @db.VarChar(255)
   description    String    @db.Text
   urgency        String    @default("MEDIUM") @db.VarChar(32) // LOW, MEDIUM, HIGH, CRITICAL
@@ -356,6 +370,7 @@ model FacilityReport {
 
 model KnowledgeDocument {
   id             BigInt          @id @default(autoincrement())
+  externalId     String?         @unique @map("external_id") @db.VarChar(64)
   uuid           String          @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   schoolId       BigInt          @map("school_id")
   title          String          @db.VarChar(255)
@@ -365,6 +380,8 @@ model KnowledgeDocument {
   mimeType       String          @map("mime_type") @db.VarChar(64)
   indexingStatus String          @default("QUEUED") @map("indexing_status") @db.VarChar(32) // QUEUED, INDEXING, COMPLETED, FAILED
   visibilityRole String          @default("ALL") @map("visibility_role") @db.VarChar(32)
+  uploadedBy     String?         @map("uploaded_by") @db.VarChar(128)
+  chunkCount     Int             @default(1) @map("chunk_count")
   createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz
   updatedAt      DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -513,9 +530,12 @@ model AuditLog {
   id           BigInt   @id @default(autoincrement())
   schoolId     BigInt   @map("school_id")
   userId       BigInt?  @map("user_id")
+  actorName    String?  @map("actor_name") @db.VarChar(255)
+  actorRole    String?  @map("actor_role") @db.VarChar(64)
   action       String   @db.VarChar(64) // CREATE, UPDATE, DELETE, EXPORT, AI_PROMPT
   resourceType String   @map("resource_type") @db.VarChar(64)
   resourceId   String?  @map("resource_id") @db.VarChar(64)
+  summary      String?  @db.Text
   details      Json?
   ipAddress    String?  @map("ip_address") @db.VarChar(64)
   userAgent    String?  @map("user_agent") @db.Text
@@ -527,4 +547,74 @@ model AuditLog {
   @@index([schoolId, action])
   @@index([createdAt])
   @@map("audit_logs")
+}
+
+model TryoutAttempt {
+  id                 BigInt   @id @default(autoincrement())
+  externalId         String?  @unique @map("external_id") @db.VarChar(64)
+  schoolId           BigInt   @map("school_id")
+  studentExternalId  String   @map("student_external_id") @db.VarChar(64)
+  studentName        String   @map("student_name") @db.VarChar(255)
+  className          String   @map("class_name") @db.VarChar(64)
+  major              String   @db.VarChar(64)
+  mode               String   @db.VarChar(16)
+  subtestId          String   @map("subtest_id") @db.VarChar(64)
+  subtestName        String   @map("subtest_name") @db.VarChar(128)
+  score              Int
+  correctCount       Int      @map("correct_count")
+  totalQuestions     Int      @map("total_questions")
+  categoryLabel      String   @map("category_label") @db.VarChar(128)
+  targetPtn          String?  @map("target_ptn") @db.VarChar(128)
+  targetProdi        String?  @map("target_prodi") @db.VarChar(128)
+  targetPassingScore Int?     @map("target_passing_score")
+  attemptedAt        DateTime @default(now()) @map("attempted_at") @db.Timestamptz
+
+  school             School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@index([studentExternalId])
+  @@index([mode])
+  @@map("tryout_attempts")
+}
+
+model QuestionBank {
+  id           BigInt   @id @default(autoincrement())
+  sourceId     String   @unique @map("source_id") @db.VarChar(64)
+  mode         String   @db.VarChar(16) // SNBT, TKA
+  subtestId    String   @map("subtest_id") @db.VarChar(64)
+  subject      String   @db.VarChar(128)
+  level        String   @db.VarChar(32)
+  grade        String?  @db.VarChar(16)
+  sourceName   String?  @map("source_name") @db.VarChar(255)
+  prompt       String   @db.Text
+  options      Json     // string[]
+  correctIndex Int      @map("correct_index")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([mode, subtestId])
+  @@index([subject])
+  @@map("question_bank")
+}
+
+model Certificate {
+  id                BigInt   @id @default(autoincrement())
+  schoolId          BigInt   @map("school_id")
+  ownerUserId       String   @map("owner_user_id") @db.VarChar(64)
+  ownerName         String   @map("owner_name") @db.VarChar(255)
+  ownerRole         String   @map("owner_role") @db.VarChar(32)
+  title             String   @db.VarChar(255)
+  issuer            String   @db.VarChar(255)
+  issuedDate        String   @map("issued_date") @db.VarChar(32)
+  certificateNumber String?  @map("certificate_number") @db.VarChar(128)
+  signatureInfo     String   @map("signature_info") @db.VarChar(255)
+  documentText      String?  @map("document_text") @db.Text
+  imageDataUrl      String?  @map("image_data_url") @db.Text
+  aiVerdict         String   @map("ai_verdict") @db.VarChar(32)
+  aiConfidence      Int      @map("ai_confidence")
+  aiSummary         String   @map("ai_summary") @db.Text
+  aiChecks          Json     @map("ai_checks")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([ownerUserId])
+  @@index([aiVerdict])
+  @@map("certificates")
 }

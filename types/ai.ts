@@ -76,7 +76,7 @@ export const ANALYTICS_TOOLS: ToolDefinition[] = [
       },
       required: [],
     },
-    requiredRoles: ["SUPER_ADMIN", "SCHOOL_PRINCIPAL", "TEACHER", "ADMIN_STAFF"],
+    requiredRoles: ["SUPER_ADMIN", "SCHOOL_PRINCIPAL", "TEACHER", "ADMIN_STAFF", "STUDENT", "PARENT"],
     auditLog: false,
   },
   {
@@ -91,7 +91,7 @@ export const ANALYTICS_TOOLS: ToolDefinition[] = [
       },
       required: [],
     },
-    requiredRoles: ["SUPER_ADMIN", "SCHOOL_PRINCIPAL", "TEACHER"],
+    requiredRoles: ["SUPER_ADMIN", "SCHOOL_PRINCIPAL", "TEACHER", "STUDENT", "PARENT"],
     auditLog: false,
   },
   {
@@ -104,7 +104,7 @@ export const ANALYTICS_TOOLS: ToolDefinition[] = [
       },
       required: [],
     },
-    requiredRoles: ["SUPER_ADMIN", "SCHOOL_PRINCIPAL", "TEACHER"],
+    requiredRoles: ["SUPER_ADMIN", "SCHOOL_PRINCIPAL", "TEACHER", "STUDENT", "PARENT"],
     auditLog: false,
   },
   {
@@ -139,7 +139,7 @@ export const ANALYTICS_TOOLS: ToolDefinition[] = [
     name: "get_facility_condition_summary",
     description: "Mendapatkan ringkasan kondisi seluruh fasilitas sekolah (baik, rusak ringan, rusak berat).",
     parameters: { type: "object", properties: {}, required: [] },
-    requiredRoles: ["SUPER_ADMIN", "SCHOOL_PRINCIPAL", "TEACHER", "ADMIN_STAFF"],
+    requiredRoles: ["SUPER_ADMIN", "SCHOOL_PRINCIPAL", "TEACHER", "ADMIN_STAFF", "STUDENT", "PARENT"],
     auditLog: false,
   },
   {
@@ -166,7 +166,7 @@ export const ANALYTICS_TOOLS: ToolDefinition[] = [
       },
       required: [],
     },
-    requiredRoles: ["SUPER_ADMIN", "SCHOOL_PRINCIPAL", "TEACHER"],
+    requiredRoles: ["SUPER_ADMIN", "SCHOOL_PRINCIPAL", "TEACHER", "STUDENT", "PARENT"],
     auditLog: false,
   },
   {

@@ -10,7 +10,7 @@ export function buildSystemPrompt(user: SessionUser): string {
     PARENT: "Anda adalah Orang Tua/Wali dengan akses terbatas pada data akademik anak Anda.",
   };
 
-  return `Anda adalah SchoolMind AI, asisten intelijen sekolah yang canggih dan tepercaya untuk ${process.env.NEXT_PUBLIC_SCHOOL_NAME || "SMA Negeri 1 Prestasi Nusantara"}.
+  return `Anda adalah SchoolForSix AI, asisten sekolah yang canggih dan tepercaya untuk ${process.env.NEXT_PUBLIC_SCHOOL_NAME || "SMK Negeri 46 Jakarta"}.
 
 ## Identitas & Konteks Pengguna
 - Nama pengguna: ${user.fullName}

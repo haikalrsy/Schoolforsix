@@ -121,19 +121,18 @@ export default function KnowledgeBasePage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/80 pb-5 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-200/80 pb-5 dark:border-zinc-800">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
-            <BookOpen className="h-5 w-5 text-indigo-600" />
-            Basis Pengetahuan Dokumen Sekolah (RAG)
+          <h1 className="text-lg font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+            Dokumen &amp; Panduan Sekolah
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Pencarian semantik berbasis Neon pgvector & xAI Grok dengan perlindungan hak akses peran.
+          <p className="text-xs text-zinc-500 mt-0.5">
+            Cari tata tertib, aturan sekolah, jadwal ujian, atau panduan belajar dengan bahasa sehari-hari.
           </p>
         </div>
         <Button size="sm" onClick={() => setShowUpload(!showUpload)} className="gap-1.5">
           <Upload className="h-3.5 w-3.5" />
-          Indeks Dokumen Baru
+          Tambah Dokumen Baru
         </Button>
       </div>
 
@@ -146,7 +145,7 @@ export default function KnowledgeBasePage() {
 
       {/* Upload Form */}
       {showUpload && (
-        <Card className="border-indigo-200 bg-indigo-50/20 dark:bg-slate-900">
+        <Card className="border-indigo-200 bg-indigo-50/20 dark:bg-zinc-900">
           <CardHeader>
             <CardTitle>Indeks Dokumen Resmi ke Vector Store</CardTitle>
             <CardDescription>Konten akan dipecah menjadi potongan teks (chunking) dan siap dicari secara semantik.</CardDescription>
@@ -163,7 +162,7 @@ export default function KnowledgeBasePage() {
                 <select
                   value={newCategory}
                   onChange={(e) => setNewCategory(e.target.value as typeof newCategory)}
-                  className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-xs dark:border-slate-800 dark:bg-slate-950"
+                  className="h-9 rounded-lg border border-zinc-300 bg-white px-2.5 text-xs dark:border-zinc-800 dark:bg-zinc-950"
                 >
                   <option value="REGULATION">Tata Tertib / Regulasi</option>
                   <option value="CURRICULUM">Kurikulum</option>
@@ -173,7 +172,7 @@ export default function KnowledgeBasePage() {
                 <select
                   value={newVisibility}
                   onChange={(e) => setNewVisibility(e.target.value as typeof newVisibility)}
-                  className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-xs dark:border-slate-800 dark:bg-slate-950"
+                  className="h-9 rounded-lg border border-zinc-300 bg-white px-2.5 text-xs dark:border-zinc-800 dark:bg-zinc-950"
                 >
                   <option value="ALL">Publik Sekolah (Semua Peran)</option>
                   <option value="TEACHER_AND_UP">Guru & Pimpinan</option>
@@ -186,7 +185,7 @@ export default function KnowledgeBasePage() {
                 onChange={(e) => setNewContent(e.target.value)}
                 placeholder="Tempelkan isi teks resmi dokumen di sini (minimal 20 karakter)..."
                 required
-                className="w-full rounded-lg border border-slate-300 bg-white p-3 text-xs dark:border-slate-800 dark:bg-slate-950"
+                className="w-full rounded-lg border border-zinc-300 bg-white p-3 text-xs dark:border-zinc-800 dark:bg-zinc-950"
               />
               <div className="flex justify-end gap-2">
                 <Button type="button" variant="ghost" size="sm" onClick={() => setShowUpload(false)}>Batal</Button>
@@ -202,7 +201,7 @@ export default function KnowledgeBasePage() {
         <CardContent className="p-5 space-y-3">
           <form onSubmit={(e) => handleSearch(e)} className="flex gap-2">
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
               <Input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -217,7 +216,7 @@ export default function KnowledgeBasePage() {
           </form>
 
           <div className="flex flex-wrap gap-1.5 text-[11px]">
-            <span className="text-slate-400 py-1">Contoh kueri:</span>
+            <span className="text-zinc-400 py-1">Contoh kueri:</span>
             {[
               "Berapa batas minimal kehadiran untuk PAS?",
               "Berapa nilai KKM standar sekolah?",
@@ -227,7 +226,7 @@ export default function KnowledgeBasePage() {
                 key={q}
                 type="button"
                 onClick={() => handleSearch(undefined, q)}
-                className="rounded-full bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 px-2.5 py-1 text-slate-600 dark:bg-slate-800 dark:text-slate-300 transition-colors"
+                className="rounded-full bg-zinc-100 hover:bg-indigo-50 hover:text-indigo-700 px-2.5 py-1 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300 transition-colors"
               >
                 {q}
               </button>
@@ -242,8 +241,8 @@ export default function KnowledgeBasePage() {
           )}
 
           {ragAnswer && (
-            <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
-              <div className="rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900 p-4 text-xs leading-relaxed text-slate-800 dark:text-slate-200">
+            <div className="mt-4 pt-4 border-t border-zinc-100 dark:border-zinc-800 space-y-3">
+              <div className="rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900 p-4 text-xs leading-relaxed text-zinc-800 dark:text-zinc-200">
                 <div className="flex items-center gap-1.5 text-indigo-700 dark:text-indigo-400 font-semibold mb-2">
                   <Sparkles className="h-3.5 w-3.5" />
                   <span>Jawaban Terverifikasi Dokumen</span>
@@ -253,19 +252,19 @@ export default function KnowledgeBasePage() {
 
               {citations.length > 0 && (
                 <div className="space-y-2">
-                  <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                  <span className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
                     Kutipan Sumber Dokumen ({citations.length} potongan ditemukan)
                   </span>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                     {citations.map((c) => (
-                      <div key={c.id} className="rounded-lg border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 text-xs space-y-1">
+                      <div key={c.id} className="rounded-lg border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3 text-xs space-y-1">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">{c.documentTitle}</span>
+                          <span className="font-semibold text-zinc-800 dark:text-zinc-200 truncate">{c.documentTitle}</span>
                           <Badge variant="indigo" className="text-[10px] shrink-0">
                             Skor {((c.score || 0) * 100).toFixed(0)}%
                           </Badge>
                         </div>
-                        <p className="text-[11px] text-slate-500 line-clamp-3">{c.content}</p>
+                        <p className="text-[11px] text-zinc-500 line-clamp-3">{c.content}</p>
                       </div>
                     ))}
                   </div>
@@ -279,22 +278,22 @@ export default function KnowledgeBasePage() {
       {/* Document Registry */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <h2 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50 flex items-center gap-2">
             <Database className="h-4 w-4 text-indigo-600" />
-            Dokumen Terindeks ({docs.length})
+            Daftar Dokumen Sekolah ({docs.length})
           </h2>
-          <div className="flex items-center gap-1 text-[11px] text-slate-400">
+          <div className="flex items-center gap-1 text-[11px] text-zinc-400">
             <Shield className="h-3.5 w-3.5 text-emerald-500" />
-            <span>Terfilter sesuai izin peran Anda</span>
+            <span>Ditampilkan sesuai peran akun Anda</span>
           </div>
         </div>
 
         {loadingDocs ? (
-          <div className="text-xs text-slate-400 py-6 text-center">Memuat daftar dokumen...</div>
+          <div className="text-xs text-zinc-400 py-6 text-center">Memuat daftar dokumen...</div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {docs.map((doc) => (
-              <Card key={doc.id} className="border border-slate-200/80">
+              <Card key={doc.id} className="border border-zinc-200/80">
                 <CardContent className="p-4 space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-2.5">
@@ -302,22 +301,34 @@ export default function KnowledgeBasePage() {
                         <FileText className="h-4 w-4" />
                       </div>
                       <div>
-                        <h3 className="text-xs font-bold text-slate-900 dark:text-white">{doc.title}</h3>
-                        <span className="text-[10px] text-slate-400">
-                          Diunggah {doc.uploadedAt} · {(doc.fileSize / 1024).toFixed(1)} KB · {doc.chunkCount} chunks
+                        <h3 className="text-xs font-semibold text-zinc-900 dark:text-white">{doc.title}</h3>
+                        <span className="text-[10px] text-zinc-400">
+                          Diunggah {doc.uploadedAt} · {(doc.fileSize / 1024).toFixed(1)} KB · {doc.chunkCount} bagian
                         </span>
                       </div>
                     </div>
                     <Badge variant="success" className="text-[10px] shrink-0">
-                      {doc.indexingStatus}
+                      {doc.indexingStatus === "COMPLETED" ? "Siap Dicari" : doc.indexingStatus}
                     </Badge>
                   </div>
-                  <p className="text-[11px] text-slate-500 line-clamp-2">{doc.preview}</p>
+                  <p className="text-[11px] text-zinc-500 line-clamp-2">{doc.preview}</p>
                   <div className="flex items-center gap-1.5 pt-1">
-                    <Badge variant="secondary" className="text-[10px]">{doc.category}</Badge>
+                    <Badge variant="secondary" className="text-[10px]">
+                      {doc.category === "REGULATION"
+                        ? "Tata Tertib"
+                        : doc.category === "CURRICULUM"
+                        ? "Kurikulum"
+                        : doc.category === "SOP"
+                        ? "Prosedur"
+                        : "Umum"}
+                    </Badge>
                     <Badge variant="outline" className="text-[10px] gap-1">
                       <Lock className="h-2.5 w-2.5" />
-                      {doc.visibilityRole}
+                      {doc.visibilityRole === "ALL"
+                        ? "Semua Warga Sekolah"
+                        : doc.visibilityRole === "TEACHER_AND_UP"
+                        ? "Guru & Pimpinan"
+                        : "Khusus Admin & Kepsek"}
                     </Badge>
                   </div>
                 </CardContent>

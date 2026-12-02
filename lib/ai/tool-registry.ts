@@ -1,16 +1,17 @@
 import {
-  INITIAL_STUDENTS,
-  INITIAL_TEACHERS,
   INITIAL_CLASSES,
-  INITIAL_ACADEMIC_RECORDS,
   INITIAL_ACHIEVEMENTS,
-  INITIAL_FACILITIES,
-  INITIAL_FACILITY_REPORTS,
-  INITIAL_SUBJECTS,
+  PARENT_CHILD_LINKS,
 } from "@/lib/data/mock-school-data";
-import { ToolName } from "@/types/ai";
+import {
+  getStudents,
+  getTeachers,
+  getAcademicRecords,
+  getFacilities,
+  getFacilityReports,
+} from "@/lib/data/runtime-store";
+import { ToolName, ANALYTICS_TOOLS } from "@/types/ai";
 import { SessionUser } from "@/types/rbac";
-import { ANALYTICS_TOOLS } from "@/types/ai";
 
 export interface ToolResult {
   success: boolean;
@@ -25,6 +26,14 @@ function checkToolPermission(toolName: ToolName, user: SessionUser): boolean {
   if (!tool) return false;
   if (user.role === "SUPER_ADMIN") return true;
   return tool.requiredRoles.includes(user.role);
+}
+
+async function getTeacherAssignedClasses(user: SessionUser): Promise<string[]> {
+  const teachers = await getTeachers();
+  const teacher = teachers.find(
+    (t) => t.id === user.profileId || t.email.toLowerCase() === user.email.toLowerCase()
+  );
+  return teacher ? teacher.assignedClasses : ["XI-RPL-1", "X-DKV-1", "XII-RPL-1"];
 }
 
 export async function executeAnalyticsTool(
@@ -44,24 +53,32 @@ export async function executeAnalyticsTool(
   }
 
   try {
+    const liveReports = await getFacilityReports();
+
     switch (toolName) {
       case "get_student_statistics": {
-        let students = [...INITIAL_STUDENTS];
+        let students = [...(await getStudents())];
         if (parameters.gradeLevel) {
-          students = students.filter((s) => s.gradeLevel === parameters.gradeLevel);
+          students = students.filter((s) => s.gradeLevel === Number(parameters.gradeLevel));
         }
         if (parameters.academicStatus) {
           students = students.filter((s) => s.academicStatus === parameters.academicStatus);
         }
         if (user.role === "TEACHER") {
-          students = students.filter((s) => ["XI-MIPA-2", "X-MIPA-1", "XII-MIPA-1"].includes(s.className));
+          const classes = await getTeacherAssignedClasses(user);
+          students = students.filter((s) => classes.includes(s.className));
+        } else if (user.role === "PARENT") {
+          const childIds = user.profileId ? PARENT_CHILD_LINKS[user.profileId] || [] : [];
+          students = students.filter((s) => childIds.includes(s.id));
+        } else if (user.role === "STUDENT") {
+          students = students.filter((s) => s.id === user.profileId || s.email.toLowerCase() === user.email.toLowerCase());
         }
 
         const byGrade = [10, 11, 12].map((g) => ({
           grade: g,
           count: students.filter((s) => s.gradeLevel === g).length,
         }));
-        const byMajor = ["MIPA", "IPS"].map((m) => ({
+        const byMajor = ["BR", "MP", "AK", "DKV", "RPL"].map((m) => ({
           major: m,
           count: students.filter((s) => s.major === m).length,
         }));
@@ -80,7 +97,7 @@ export async function executeAnalyticsTool(
       }
 
       case "get_average_academic_score": {
-        let records = [...INITIAL_ACADEMIC_RECORDS];
+        let records = [...(await getAcademicRecords())];
         if (parameters.subjectName) {
           records = records.filter((r) =>
             r.subjectName.toLowerCase().includes(String(parameters.subjectName).toLowerCase())
@@ -95,7 +112,13 @@ export async function executeAnalyticsTool(
           records = records.filter((r) => r.assessmentType === parameters.assessmentType);
         }
         if (user.role === "TEACHER") {
-          records = records.filter((r) => ["XI-MIPA-2", "X-MIPA-1", "XII-MIPA-1"].includes(r.className));
+          const classes = await getTeacherAssignedClasses(user);
+          records = records.filter((r) => classes.includes(r.className));
+        } else if (user.role === "STUDENT") {
+          records = records.filter((r) => r.studentId === user.profileId);
+        } else if (user.role === "PARENT") {
+          const childIds = user.profileId ? PARENT_CHILD_LINKS[user.profileId] || [] : [];
+          records = records.filter((r) => childIds.includes(r.studentId));
         }
 
         const scores = records.map((r) => r.score);
@@ -161,7 +184,7 @@ export async function executeAnalyticsTool(
       }
 
       case "get_facility_report_summary": {
-        let reports = [...INITIAL_FACILITY_REPORTS];
+        let reports = [...liveReports];
         if (parameters.status && parameters.status !== "SEMUA") {
           reports = reports.filter((r) => r.status === parameters.status);
         }
@@ -171,26 +194,27 @@ export async function executeAnalyticsTool(
 
         const byStatus = ["PENDING", "INVESTIGATING", "REPAIRED", "REJECTED"].map((s) => ({
           status: s,
-          count: INITIAL_FACILITY_REPORTS.filter((r) => r.status === s).length,
+          count: liveReports.filter((r) => r.status === s).length,
         }));
         const byUrgency = ["CRITICAL", "HIGH", "MEDIUM", "LOW"].map((u) => ({
           urgency: u,
-          count: INITIAL_FACILITY_REPORTS.filter((r) => r.urgency === u).length,
+          count: liveReports.filter((r) => r.urgency === u).length,
         }));
 
         return {
           success: true,
-          data: { total: reports.length, byStatus, byUrgency, reports: reports.slice(0, 5) },
+          data: { total: reports.length, byStatus, byUrgency, reports: reports.slice(0, 10) },
           rowCount: reports.length,
           executionMs: Date.now() - start,
         };
       }
 
       case "get_facility_condition_summary": {
-        const good = INITIAL_FACILITIES.filter((f) => f.conditionStatus === "GOOD").length;
-        const minor = INITIAL_FACILITIES.filter((f) => f.conditionStatus === "MINOR_DAMAGE").length;
-        const heavy = INITIAL_FACILITIES.filter((f) => f.conditionStatus === "HEAVY_DAMAGE").length;
-        const total = INITIAL_FACILITIES.length;
+        const facilities = await getFacilities();
+        const good = facilities.filter((f) => f.conditionStatus === "GOOD").length;
+        const minor = facilities.filter((f) => f.conditionStatus === "MINOR_DAMAGE").length;
+        const heavy = facilities.filter((f) => f.conditionStatus === "HEAVY_DAMAGE").length;
+        const total = facilities.length;
         return {
           success: true,
           data: {
@@ -199,7 +223,7 @@ export async function executeAnalyticsTool(
             minorDamage: minor,
             heavyDamage: heavy,
             healthPct: parseFloat(((good / total) * 100).toFixed(1)),
-            openReports: INITIAL_FACILITY_REPORTS.filter((r) => ["PENDING", "INVESTIGATING"].includes(r.status)).length,
+            openReports: liveReports.filter((r) => ["PENDING", "INVESTIGATING"].includes(r.status)).length,
           },
           rowCount: total,
           executionMs: Date.now() - start,
@@ -209,7 +233,7 @@ export async function executeAnalyticsTool(
       case "get_class_performance": {
         let classes = [...INITIAL_CLASSES];
         if (parameters.gradeLevel) {
-          classes = classes.filter((c) => c.gradeLevel === parameters.gradeLevel);
+          classes = classes.filter((c) => c.gradeLevel === Number(parameters.gradeLevel));
         }
         const sortBy = (parameters.sortBy as string) || "averageScore";
         classes.sort((a, b) =>
@@ -238,13 +262,23 @@ export async function executeAnalyticsTool(
       }
 
       case "get_subject_performance": {
+        let records = [...(await getAcademicRecords())];
+        if (user.role === "TEACHER") {
+          const classes = await getTeacherAssignedClasses(user);
+          records = records.filter((r) => classes.includes(r.className));
+        } else if (user.role === "STUDENT") {
+          records = records.filter((r) => r.studentId === user.profileId);
+        } else if (user.role === "PARENT") {
+          const childIds = user.profileId ? PARENT_CHILD_LINKS[user.profileId] || [] : [];
+          records = records.filter((r) => childIds.includes(r.studentId));
+        }
         const subjectAverages: Record<string, number[]> = {};
-        for (const rec of INITIAL_ACADEMIC_RECORDS) {
+        for (const rec of records) {
           if (!subjectAverages[rec.subjectName]) subjectAverages[rec.subjectName] = [];
           subjectAverages[rec.subjectName].push(rec.score);
         }
 
-        let subjects = Object.entries(subjectAverages).map(([name, arr]) => ({
+        const subjects = Object.entries(subjectAverages).map(([name, arr]) => ({
           name,
           average: parseFloat((arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(1)),
           count: arr.length,
@@ -267,10 +301,10 @@ export async function executeAnalyticsTool(
       case "get_recent_activities": {
         const limit = Math.min(Number(parameters.limit) || 5, 20);
         const activities = [
-          { type: "ACHIEVEMENT", title: "Medali Emas OSN Fisika", actor: "Ahmad Fadhil Pratama", time: "10 mnt lalu" },
-          { type: "ACADEMIC", title: "Input Nilai PAS Matematika XI-MIPA-2", actor: "Siti Rahmawati, S.Pd.", time: "45 mnt lalu" },
+          { type: "ACHIEVEMENT", title: "Juara 1 LKS Web Technologies DKI Jakarta", actor: "Ahmad Fadhil Pratama", time: "10 mnt lalu" },
+          { type: "ACADEMIC", title: "Input Nilai PAS Matematika XI-RPL-1", actor: "Reni, S.Pd.", time: "45 mnt lalu" },
           { type: "FACILITY", title: "Laporan Kran Rusak Toilet Gedung B", actor: "Ahmad Fadhil Pratama", time: "2 jam lalu" },
-          { type: "ACADEMIC", title: "Input Nilai PAS Fisika XII-MIPA-1", actor: "Drs. Hendro Wibowo", time: "3 jam lalu" },
+          { type: "ACADEMIC", title: "Input Nilai PAS DKV XI-DKV-1", actor: "Kukuh Pribadi, S.Pd.", time: "3 jam lalu" },
           { type: "ACHIEVEMENT", title: "Juara 1 Basket O2SN", actor: "Bagus Tri Wicaksono", time: "1 hari lalu" },
         ].slice(0, limit);
 

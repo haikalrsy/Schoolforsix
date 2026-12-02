@@ -1,13 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import {
-  INITIAL_ACADEMIC_RECORDS,
   INITIAL_ACHIEVEMENTS,
-  INITIAL_FACILITIES,
-  INITIAL_FACILITY_REPORTS,
-  INITIAL_STUDENTS,
   INITIAL_CLASSES,
+  INITIAL_TEACHERS,
 } from "@/lib/data/mock-school-data";
+import {
+  getAcademicRecords,
+  getFacilities,
+  getFacilityReports,
+  getStudents,
+} from "@/lib/data/runtime-store";
 
 export async function GET(_req: NextRequest) {
   try {
@@ -16,31 +19,38 @@ export async function GET(_req: NextRequest) {
       return NextResponse.json({ success: false, error: "Sesi tidak valid." }, { status: 401 });
     }
 
-    // Role-aware aggregation
-    const totalStudents = INITIAL_STUDENTS.length;
-    const activeStudents = INITIAL_STUDENTS.filter((s) => s.academicStatus === "Aktif").length;
+    const [students, academicRecords, facilities, facilityReports] = await Promise.all([
+      getStudents(),
+      getAcademicRecords(),
+      getFacilities(),
+      getFacilityReports(),
+    ]);
 
-    const scores = INITIAL_ACADEMIC_RECORDS.map((r) => r.score);
+    // Role-aware aggregation
+    const totalStudents = students.length;
+    const activeStudents = students.filter((s) => s.academicStatus === "Aktif").length;
+
+    const scores = academicRecords.map((r) => r.score);
     const avgScore = scores.length > 0
       ? parseFloat((scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1))
       : 0;
 
-    const facilityReportsPending = INITIAL_FACILITY_REPORTS.filter((r) => r.status === "PENDING").length;
-    const facilityReportsTotal = INITIAL_FACILITY_REPORTS.length;
-    const facilitiesGood = INITIAL_FACILITIES.filter((f) => f.conditionStatus === "GOOD").length;
-    const facilitiesMinor = INITIAL_FACILITIES.filter((f) => f.conditionStatus === "MINOR_DAMAGE").length;
-    const facilitiesHeavy = INITIAL_FACILITIES.filter((f) => f.conditionStatus === "HEAVY_DAMAGE").length;
+    const facilityReportsPending = facilityReports.filter((r) => r.status === "PENDING").length;
+    const facilityReportsTotal = facilityReports.length;
+    const facilitiesGood = facilities.filter((f) => f.conditionStatus === "GOOD").length;
+    const facilitiesMinor = facilities.filter((f) => f.conditionStatus === "MINOR_DAMAGE").length;
+    const facilitiesHeavy = facilities.filter((f) => f.conditionStatus === "HEAVY_DAMAGE").length;
     const achievementsTotal = INITIAL_ACHIEVEMENTS.length;
 
     // Grade-level breakdown
     const gradeLevelBreakdown = [10, 11, 12].map((grade) => ({
       grade,
-      count: INITIAL_STUDENTS.filter((s) => s.gradeLevel === grade).length,
+      count: students.filter((s) => s.gradeLevel === grade).length,
     }));
 
     // Subject average trend (from records)
     const subjectAverages: Record<string, number[]> = {};
-    for (const rec of INITIAL_ACADEMIC_RECORDS) {
+    for (const rec of academicRecords) {
       if (!subjectAverages[rec.subjectName]) subjectAverages[rec.subjectName] = [];
       subjectAverages[rec.subjectName].push(rec.score);
     }
@@ -67,7 +77,7 @@ export async function GET(_req: NextRequest) {
     const stats = {
       totalStudents,
       activeStudents,
-      totalTeachers: 4,
+      totalTeachers: INITIAL_TEACHERS.length,
       totalClasses: INITIAL_CLASSES.length,
       avgScore,
       achievementsTotal,
@@ -76,7 +86,9 @@ export async function GET(_req: NextRequest) {
       facilitiesGood,
       facilitiesMinor,
       facilitiesHeavy,
-      facilityHealthPct: parseFloat(((facilitiesGood / INITIAL_FACILITIES.length) * 100).toFixed(1)),
+      facilityHealthPct: facilities.length
+        ? parseFloat(((facilitiesGood / facilities.length) * 100).toFixed(1))
+        : 100,
     };
 
     return NextResponse.json({

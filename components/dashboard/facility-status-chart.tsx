@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   Chart as ChartJS,
   ArcElement,
@@ -10,7 +11,7 @@ import {
 } from "chart.js";
 import { Doughnut } from "react-chartjs-2";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Wrench, CheckCircle2, AlertTriangle, AlertOctagon } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 ChartJS.register(ArcElement, Tooltip, Legend);
 
@@ -22,10 +23,10 @@ interface FacilityStatusChartProps {
 }
 
 export function FacilityStatusChart({
-  goodCount = 84,
-  minorDamageCount = 12,
-  heavyDamageCount = 4,
-  pendingReports = 3,
+  goodCount = 6,
+  minorDamageCount = 2,
+  heavyDamageCount = 1,
+  pendingReports = 2,
 }: FacilityStatusChartProps) {
   const [mounted, setMounted] = useState(false);
 
@@ -34,21 +35,17 @@ export function FacilityStatusChart({
   }, []);
 
   const total = goodCount + minorDamageCount + heavyDamageCount;
-  const goodPct = ((goodCount / total) * 100).toFixed(0);
+  const goodPct = total > 0 ? ((goodCount / total) * 100).toFixed(0) : "0";
 
   const data = {
     labels: ["Kondisi Baik", "Rusak Ringan", "Rusak Berat"],
     datasets: [
       {
         data: [goodCount, minorDamageCount, heavyDamageCount],
-        backgroundColor: [
-          "#10b981", // Emerald 500
-          "#f59e0b", // Amber 500
-          "#ef4444", // Rose 500
-        ],
+        backgroundColor: ["#3f3f46", "#d4d4d8", "#71717a"],
         borderWidth: 2,
         borderColor: "#ffffff",
-        hoverOffset: 4,
+        hoverOffset: 3,
       },
     ],
   };
@@ -56,13 +53,11 @@ export function FacilityStatusChart({
   const options: ChartOptions<"doughnut"> = {
     responsive: true,
     maintainAspectRatio: false,
-    cutout: "75%",
+    cutout: "76%",
     plugins: {
-      legend: {
-        display: false,
-      },
+      legend: { display: false },
       tooltip: {
-        backgroundColor: "#0f172a",
+        backgroundColor: "#18181b",
         padding: 8,
         cornerRadius: 6,
         bodyFont: { size: 11 },
@@ -71,65 +66,66 @@ export function FacilityStatusChart({
   };
 
   return (
-    <Card className="col-span-1">
-      <CardHeader className="pb-2">
-        <div className="flex items-center justify-between">
-          <CardTitle>Distribusi Kondisi Fasilitas</CardTitle>
-          <Wrench className="h-4 w-4 text-slate-400" />
-        </div>
+    <Card className="col-span-1 flex flex-col justify-between">
+      <CardHeader>
+        <CardTitle>Kondisi Sarana &amp; Prasarana</CardTitle>
         <CardDescription>
-          Status 100 unit ruang, laboratorium, dan sarana prasarana sekolah.
+          Audit kelayakan pada {total} unit fasilitas terdata.
         </CardDescription>
       </CardHeader>
-      <CardContent>
-        <div className="relative flex items-center justify-center h-48 w-full pt-1">
+      <CardContent className="flex-1 flex flex-col justify-between gap-4">
+        <div className="relative flex items-center justify-center h-44 w-full">
           {mounted ? (
             <Doughnut data={data} options={options} />
           ) : (
-            <div className="h-full w-full flex items-center justify-center text-xs text-slate-400">
-              Memuat grafik...
-            </div>
+            <div className="h-36 w-36 rounded-full border-8 border-zinc-100 dark:border-zinc-800 animate-pulse" />
           )}
-          {/* Centered Statistic */}
           <div className="absolute flex flex-col items-center justify-center pointer-events-none">
-            <span className="text-2xl font-bold text-slate-900 dark:text-white">
+            <span className="text-2xl font-semibold tabular-nums text-zinc-950 dark:text-zinc-50">
               {goodPct}%
             </span>
-            <span className="text-[10px] text-slate-400 font-medium">Layak Pakai</span>
+            <span className="text-[11px] text-zinc-500">Layak Pakai</span>
           </div>
         </div>
 
-        {/* Breakdown Legend */}
-        <div className="mt-4 grid grid-cols-3 gap-2 pt-3 border-t border-slate-100 dark:border-slate-800 text-center">
-          <div className="flex flex-col items-center">
-            <div className="flex items-center gap-1 text-[11px] text-emerald-600 font-semibold">
-              <CheckCircle2 className="h-3 w-3" />
-              <span>{goodCount}</span>
+        {/* Clean tabular breakdown */}
+        <div className="grid grid-cols-3 gap-2 pt-3 border-t border-zinc-100 dark:border-zinc-800/70 text-center">
+          <div>
+            <div className="flex items-center justify-center gap-1.5 text-xs font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
+              <span className="h-2 w-2 rounded-full bg-zinc-700 dark:bg-zinc-300" />
+              {goodCount}
             </div>
-            <span className="text-[10px] text-slate-400">Baik</span>
+            <span className="text-[11px] text-zinc-500">Baik</span>
           </div>
-          <div className="flex flex-col items-center">
-            <div className="flex items-center gap-1 text-[11px] text-amber-600 font-semibold">
-              <AlertTriangle className="h-3 w-3" />
-              <span>{minorDamageCount}</span>
+          <div>
+            <div className="flex items-center justify-center gap-1.5 text-xs font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
+              <span className="h-2 w-2 rounded-full bg-zinc-300 dark:bg-zinc-600" />
+              {minorDamageCount}
             </div>
-            <span className="text-[10px] text-slate-400">Ringan</span>
+            <span className="text-[11px] text-zinc-500">Ringan</span>
           </div>
-          <div className="flex flex-col items-center">
-            <div className="flex items-center gap-1 text-[11px] text-rose-600 font-semibold">
-              <AlertOctagon className="h-3 w-3" />
-              <span>{heavyDamageCount}</span>
+          <div>
+            <div className="flex items-center justify-center gap-1.5 text-xs font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
+              <span className="h-2 w-2 rounded-full bg-zinc-500" />
+              {heavyDamageCount}
             </div>
-            <span className="text-[10px] text-slate-400">Berat</span>
+            <span className="text-[11px] text-zinc-500">Berat</span>
           </div>
         </div>
 
-        {/* Action Alert if pending reports exist */}
         {pendingReports > 0 && (
-          <div className="mt-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200/60 p-2.5 flex items-center justify-between text-xs text-amber-800 dark:text-amber-300">
-            <span className="text-[11px]">Ada {pendingReports} laporan kerusakan butuh tindakan</span>
-            <span className="font-semibold underline text-[11px] cursor-pointer">Tinjau</span>
-          </div>
+          <Link
+            href="/data-center/facilities"
+            className="flex items-center justify-between rounded-md border border-zinc-200 bg-zinc-50/80 px-3 py-2 text-xs text-zinc-700 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-300 dark:hover:bg-zinc-800 transition-colors"
+          >
+            <span className="tabular-nums">
+              <strong className="font-semibold text-zinc-900 dark:text-zinc-100">
+                {pendingReports}
+              </strong>{" "}
+              laporan menunggu tindak lanjut
+            </span>
+            <ArrowRight className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
+          </Link>
         )}
       </CardContent>
     </Card>

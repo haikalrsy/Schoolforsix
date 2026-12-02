@@ -1,7 +1,6 @@
 import React from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Award, BookOpen, Wrench, Clock } from "lucide-react";
+import { Award, BookOpen, Wrench } from "lucide-react";
 
 export interface ActivityLog {
   id: string;
@@ -22,95 +21,87 @@ export function RecentActivityFeed({
     {
       id: "1",
       type: "ACHIEVEMENT",
-      title: "Medali Emas Olimpiade Sains Nasional (OSN) Fisika",
-      description: "Diraih oleh Ahmad Fadhil (Kelas XII-MIPA-1) tingkat Provinsi Jawa Barat.",
-      timestamp: "10 menit yang lalu",
-      actor: "Siti Rahmawati, S.Pd. (Pembimbing)",
-      metaBadge: "Tingkat Provinsi",
+      title: "Juara 1 LKS Web Technologies Tingkat Provinsi DKI Jakarta",
+      description: "Diraih oleh Ahmad Fadhil (Kelas XII-RPL-1) tingkat Provinsi DKI Jakarta.",
+      timestamp: "10 mnt lalu",
+      actor: "Reni, S.Pd.",
+      metaBadge: "Provinsi",
     },
     {
       id: "2",
       type: "ACADEMIC",
-      title: "Input Nilai Asesmen Sumatif Matematika Peminatan",
-      description: "34 data nilai kelas X-MIPA-3 berhasil diverifikasi ke dalam basis data.",
-      timestamp: "45 menit yang lalu",
-      actor: "Drs. Hendro Wibowo",
-      metaBadge: "Nilai Rerata 84.6",
+      title: "Input Nilai Ulangan Pemrograman Web & Bisnis Retail",
+      description: "34 data nilai kelas XI-RPL-1 berhasil diverifikasi ke dalam basis data.",
+      timestamp: "45 mnt lalu",
+      actor: "Kukuh Pribadi, S.Pd.",
+      metaBadge: "Rerata 84.6",
     },
     {
       id: "3",
       type: "FACILITY",
-      title: "Laporan Perbaikan: Proyektor Lab Multimedia 1",
-      description: "Penggantian lampu optik unit telah diselesaikan oleh teknisi sarpras.",
-      timestamp: "2 jam yang lalu",
+      title: "Penyelesaian Perbaikan Proyektor Lab Multimedia 1",
+      description: "Penggantian lampu optik unit telah diselesaikan oleh tim teknisi sarpras.",
+      timestamp: "2 jam lalu",
       actor: "Staff Sarpras (Rudi)",
-      metaBadge: "Status: SELESAI",
+      metaBadge: "Selesai",
     },
   ],
 }: RecentActivityFeedProps) {
   const getIcon = (type: ActivityLog["type"]) => {
     switch (type) {
       case "ACHIEVEMENT":
-        return <Award className="h-4 w-4 text-amber-600" />;
+        return <Award className="h-3.5 w-3.5 text-zinc-600 dark:text-zinc-400" />;
       case "ACADEMIC":
-        return <BookOpen className="h-4 w-4 text-indigo-600" />;
+        return <BookOpen className="h-3.5 w-3.5 text-zinc-600 dark:text-zinc-400" />;
       case "FACILITY":
-        return <Wrench className="h-4 w-4 text-sky-600" />;
-    }
-  };
-
-  const getIconBg = (type: ActivityLog["type"]) => {
-    switch (type) {
-      case "ACHIEVEMENT":
-        return "bg-amber-50 dark:bg-amber-950/50";
-      case "ACADEMIC":
-        return "bg-indigo-50 dark:bg-indigo-950/50";
-      case "FACILITY":
-        return "bg-sky-50 dark:bg-sky-950/50";
+        return <Wrench className="h-3.5 w-3.5 text-zinc-600 dark:text-zinc-400" />;
     }
   };
 
   return (
     <Card className="col-span-1 lg:col-span-2">
-      <CardHeader className="flex flex-row items-center justify-between pb-2">
+      <CardHeader className="flex flex-row items-center justify-between">
         <div>
-          <CardTitle>Aktivitas & Catatan Riil Terkini</CardTitle>
+          <CardTitle>Aktivitas Terkini</CardTitle>
           <CardDescription>
-            Rekapitulasi peristiwa akademik, sarana, dan prestasi sekolah secara real-time.
+            Catatan peristiwa akademik, sarana, dan prestasi sekolah.
           </CardDescription>
         </div>
-        <div className="flex items-center gap-1 text-[11px] text-slate-400">
-          <Clock className="h-3 w-3" />
-          <span>Sinkronisasi Otomatis</span>
-        </div>
+        <span className="text-[11px] text-zinc-400 hidden sm:inline">
+          Real-time log
+        </span>
       </CardHeader>
-      <CardContent>
-        <div className="divide-y divide-slate-100 dark:divide-slate-800">
+      <CardContent className="p-0">
+        <div className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
           {activities.map((act) => (
-            <div key={act.id} className="py-3 flex items-start gap-3 first:pt-1 last:pb-1">
-              <div
-                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${getIconBg(
-                  act.type
-                )}`}
-              >
+            <div
+              key={act.id}
+              className="px-5 py-3.5 flex items-start gap-3 hover:bg-zinc-50/70 dark:hover:bg-zinc-900/40 transition-colors"
+            >
+              <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-zinc-200/80 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900">
                 {getIcon(act.type)}
               </div>
-              <div className="flex-1 space-y-1">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+              <div className="flex-1 min-w-0 space-y-1">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-xs font-medium text-zinc-900 dark:text-zinc-100 truncate">
                     {act.title}
                   </span>
-                  <span className="text-[10px] text-slate-400 shrink-0">{act.timestamp}</span>
+                  <span className="text-[11px] text-zinc-400 tabular-nums shrink-0">
+                    {act.timestamp}
+                  </span>
                 </div>
-                <p className="text-xs text-slate-600 dark:text-slate-300 leading-normal">
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
                   {act.description}
                 </p>
-                <div className="flex items-center gap-2 pt-0.5">
-                  <span className="text-[10px] text-slate-400 font-medium">Oleh: {act.actor}</span>
+                <div className="flex items-center gap-2 text-[11px] text-zinc-400">
+                  <span>{act.actor}</span>
                   {act.metaBadge && (
-                    <Badge variant="secondary" className="text-[9px] px-1.5 py-0">
-                      {act.metaBadge}
-                    </Badge>
+                    <>
+                      <span>·</span>
+                      <span className="font-medium text-zinc-600 dark:text-zinc-300">
+                        {act.metaBadge}
+                      </span>
+                    </>
                   )}
                 </div>
               </div>

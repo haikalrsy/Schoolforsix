@@ -53,24 +53,23 @@ export default function AnomalyDetectionPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/80 pb-5 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-200/80 pb-5 dark:border-zinc-800">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5 text-amber-500" />
-            Deteksi Anomali Pola Insiden Fasilitas
+          <h1 className="text-lg font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+            Pantau Masalah Ruang &amp; Fasilitas
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Analisis statistik Z-Score & pembobotan urgensi untuk mendeteksi lonjakan gangguan sarana prasarana.
+          <p className="text-xs text-zinc-500 mt-0.5 dark:text-zinc-400">
+            Menemukan ruangan atau fasilitas yang paling sering dilaporkan rusak agar bisa segera diperbaiki.
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={loadAnomalies} isLoading={loading} className="gap-1.5">
           <RefreshCw className="h-3.5 w-3.5" />
-          Pindai Ulang
+          Periksa Ulang
         </Button>
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700">
+        <div className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-300">
           {error}
         </div>
       )}
@@ -80,8 +79,8 @@ export default function AnomalyDetectionPage() {
         <Card className="border-l-4 border-l-rose-500">
           <CardContent className="p-4 flex items-center justify-between">
             <div>
-              <span className="text-xs text-slate-500">Anomali Tinggi (Perlu Inspeksi)</span>
-              <div className="text-2xl font-bold text-rose-600">{anomalousCount}</div>
+              <span className="text-xs text-zinc-500 dark:text-zinc-400">Prioritas Tinggi (Segera Dicek)</span>
+              <div className="text-2xl font-semibold text-rose-600 dark:text-rose-400">{anomalousCount}</div>
             </div>
             <ShieldAlert className="h-8 w-8 text-rose-500/80" />
           </CardContent>
@@ -89,8 +88,8 @@ export default function AnomalyDetectionPage() {
         <Card className="border-l-4 border-l-amber-500">
           <CardContent className="p-4 flex items-center justify-between">
             <div>
-              <span className="text-xs text-slate-500">Pola Meningkat (Elevated)</span>
-              <div className="text-2xl font-bold text-amber-600">{elevatedCount}</div>
+              <span className="text-xs text-zinc-500 dark:text-zinc-400">Mulai Sering Dilaporkan</span>
+              <div className="text-2xl font-semibold text-amber-600 dark:text-amber-400">{elevatedCount}</div>
             </div>
             <AlertTriangle className="h-8 w-8 text-amber-500/80" />
           </CardContent>
@@ -98,8 +97,8 @@ export default function AnomalyDetectionPage() {
         <Card className="border-l-4 border-l-emerald-500">
           <CardContent className="p-4 flex items-center justify-between">
             <div>
-              <span className="text-xs text-slate-500">Dalam Batas Normal</span>
-              <div className="text-2xl font-bold text-emerald-600">{normalCount}</div>
+              <span className="text-xs text-zinc-500 dark:text-zinc-400">Kondisi Aman &amp; Normal</span>
+              <div className="text-2xl font-semibold text-emerald-600 dark:text-emerald-400">{normalCount}</div>
             </div>
             <CheckCircle2 className="h-8 w-8 text-emerald-500/80" />
           </CardContent>
@@ -109,27 +108,27 @@ export default function AnomalyDetectionPage() {
       {/* Anomaly List */}
       <div className="space-y-3">
         {data?.anomalies.map((item) => (
-          <Card key={item.facilityCode} className="border border-slate-200/80">
+          <Card key={item.facilityCode} className="border border-zinc-200/80 dark:border-zinc-800">
             <CardContent className="p-4 space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
                   <div
                     className={`flex h-9 w-9 items-center justify-center rounded-lg ${
                       item.severityClassification === "ANOMALOUS"
-                        ? "bg-rose-50 text-rose-600"
+                        ? "bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400"
                         : item.severityClassification === "ELEVATED"
-                        ? "bg-amber-50 text-amber-600"
-                        : "bg-emerald-50 text-emerald-600"
+                        ? "bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400"
+                        : "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400"
                     }`}
                   >
                     <Wrench className="h-4 w-4" />
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-bold text-slate-900 dark:text-white">{item.facilityName}</span>
-                      <span className="text-[11px] font-mono text-slate-400">{item.facilityCode}</span>
+                      <span className="text-sm font-semibold text-zinc-900 dark:text-white">{item.facilityName}</span>
+                      <span className="text-[11px] font-mono text-zinc-400">{item.facilityCode}</span>
                     </div>
-                    <div className="flex items-center gap-2 text-xs text-slate-500">
+                    <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
                       <MapPin className="h-3 w-3" />
                       <span>{item.location}</span>
                       <span>·</span>
@@ -148,49 +147,80 @@ export default function AnomalyDetectionPage() {
                         : "success"
                     }
                   >
-                    {item.severityClassification}
+                    {item.severityClassification === "ANOMALOUS"
+                      ? "Segera Dicek"
+                      : item.severityClassification === "ELEVATED"
+                      ? "Mulai Sering Rusak"
+                      : "Aman"}
                   </Badge>
                   <Badge variant="outline" className="gap-1 text-[10px]">
                     <Eye className="h-3 w-3" />
-                    Perlu Verifikasi Manusia
+                    Perlu Dicek Petugas
                   </Badge>
                 </div>
               </div>
 
-              {/* Score bar */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center text-xs bg-slate-50 dark:bg-slate-800/50 rounded-lg p-3">
-                <div>
-                  <span className="text-slate-400 block text-[10px]">Skor Anomali</span>
-                  <div className="flex items-center gap-2 mt-1">
-                    <div className="h-2 flex-1 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+              {/* Detail Laporan Kerusakan Nyata (Wastafel rusak, AC bocor, dll.) */}
+              {item.reports && item.reports.length > 0 ? (
+                <div className="space-y-2 rounded-lg bg-zinc-50 dark:bg-zinc-800/50 p-3">
+                  <div className="flex items-center justify-between text-[11px] font-medium text-zinc-500">
+                    <span>Daftar Keluhan / Kerusakan Dilaporkan ({item.reports.length})</span>
+                    <span>Aktif: {item.openIncidentCount}</span>
+                  </div>
+                  <div className="space-y-2">
+                    {item.reports.map((rep) => (
                       <div
-                        className={`h-full rounded-full ${
-                          item.anomalyScore >= 0.75
-                            ? "bg-rose-500"
-                            : item.anomalyScore >= 0.55
-                            ? "bg-amber-500"
-                            : "bg-emerald-500"
-                        }`}
-                        style={{ width: `${Math.round(item.anomalyScore * 100)}%` }}
-                      />
-                    </div>
-                    <span className="font-bold text-slate-800 dark:text-slate-200">{item.anomalyScore}</span>
+                        key={rep.id}
+                        className="rounded-md border border-zinc-200/80 dark:border-zinc-700/70 bg-white dark:bg-zinc-900 p-2.5 text-xs space-y-1"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-semibold text-zinc-900 dark:text-white">{rep.title}</span>
+                          <div className="flex items-center gap-1.5">
+                            <Badge
+                              variant={
+                                rep.urgency === "CRITICAL" || rep.urgency === "HIGH"
+                                  ? "danger"
+                                  : rep.urgency === "MEDIUM"
+                                  ? "warning"
+                                  : "secondary"
+                              }
+                              className="text-[10px]"
+                            >
+                              {rep.urgency === "CRITICAL"
+                                ? "Darurat"
+                                : rep.urgency === "HIGH"
+                                ? "Penting"
+                                : rep.urgency === "MEDIUM"
+                                ? "Sedang"
+                                : "Ringan"}
+                            </Badge>
+                            <Badge variant="outline" className="text-[10px]">
+                              {rep.status === "PENDING"
+                                ? "Menunggu"
+                                : rep.status === "INVESTIGATING"
+                                ? "Sedang Dicek"
+                                : rep.status === "REPAIRED"
+                                ? "Sudah Diperbaiki"
+                                : "Ditolak"}
+                            </Badge>
+                          </div>
+                        </div>
+                        <p className="text-zinc-600 dark:text-zinc-300">{rep.description}</p>
+                        <p className="text-[11px] text-zinc-400">Dilaporkan oleh: {rep.reporterName}</p>
+                      </div>
+                    ))}
                   </div>
                 </div>
-                <div>
-                  <span className="text-slate-400 block text-[10px]">Z-Score Statistik</span>
-                  <span className="font-mono font-bold text-slate-800 dark:text-slate-200">{item.zScore} σ</span>
+              ) : (
+                <div className="rounded-lg bg-zinc-50 dark:bg-zinc-800/50 p-3 text-xs text-zinc-500 dark:text-zinc-400">
+                  Belum ada laporan kerusakan yang masuk untuk fasilitas ini.
                 </div>
-                <div>
-                  <span className="text-slate-400 block text-[10px]">Insiden Aktif</span>
-                  <span className="font-bold text-slate-800 dark:text-slate-200">{item.incidentCount} Laporan</span>
-                </div>
-              </div>
+              )}
 
-              <div className="text-xs text-slate-600 dark:text-slate-300 space-y-1">
-                <p><strong>Analisis Pola:</strong> {item.explanation}</p>
+              <div className="text-xs text-zinc-600 dark:text-zinc-300 space-y-1">
+                <p><strong>Ringkasan:</strong> {item.explanation}</p>
                 <p className="text-indigo-700 dark:text-indigo-400">
-                  <strong>Rekomendasi Inspeksi:</strong> {item.recommendedInspection}
+                  <strong>Saran Perbaikan:</strong> {item.recommendedInspection}
                 </p>
               </div>
             </CardContent>

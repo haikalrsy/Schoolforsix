@@ -24,6 +24,20 @@ export interface DocumentChunkItem {
 
 export const INITIAL_KNOWLEDGE_DOCS: KnowledgeDoc[] = [
   {
+    id: "doc-0",
+    title: "Profil Resmi, Visi & Program Keahlian SMKN 46 Jakarta",
+    category: "GENERAL",
+    visibilityRole: "ALL",
+    indexingStatus: "COMPLETED",
+    fileSize: 52400,
+    chunkCount: 3,
+    uploadedAt: "2024-07-10",
+    content: `IDENTITAS SEKOLAH. SMK Negeri 46 Jakarta (NPSN 20103785, Akreditasi A) beralamat di Jl. B7 Cipinang Pulo, Kel. Cipinang Besar Utara, Kec. Jatinegara, Jakarta Timur 13410. Kepala Sekolah: Osda Ida Perida Manurung.
+VISI SEKOLAH. Mencetak generasi unggul yang berkarakter, kompeten, dan siap menghadapi tantangan masa depan.
+PROGRAM KEAHLIAN & KETUA KOMPETENSI. 1) Akuntansi dan Keuangan Lembaga / AKL (Hilaliah, S.Pd.), 2) Manajemen Perkantoran dan Layanan Bisnis / MPLB (Irfan Mahmudi, S.E.), 3) Bisnis Retail / BDP (Niken Riyaningsih, S.Pd.), 4) Rekayasa Perangkat Lunak / RPL (Reni, S.Pd.), 5) Desain Komunikasi Visual / DKV (Kukuh Pribadi, S.Pd.).
+EKSTRAKURIKULER RESMI. Pramuka, Paskibra, PMR, Futsal, Bola Voli, Bola Basket, Karate, Pencak Silat, Teater, Klub Literasi, Rohis, dan Rokris.`,
+  },
+  {
     id: "doc-1",
     title: "Pedoman Tata Tertib & Etika Peserta Didik TA 2024/2025",
     category: "REGULATION",
@@ -45,20 +59,20 @@ BAB III PENGGUNAAN GAWAI. Ponsel pintar hanya boleh digunakan di dalam kelas ata
     fileSize: 64100,
     chunkCount: 3,
     uploadedAt: "2024-07-20",
-    content: `KRITERIA KETERCAPAIAN TUJUAN PEMBELAJARAN (KKTP/KKM). Nilai standar ketuntasan minimal di SMAN 1 Prestasi Nusantara adalah 75.0 untuk seluruh mata pelajaran wajib maupun peminatan. Siswa yang memperoleh nilai di bawah 75 berhak mengikuti program remedial maksimal 2 kali sebelum input rapor semester.
-PEMBAGIAN FASE. Kelas X berada pada Fase E dengan mata pelajaran umum terpadu. Kelas XI dan XII berada pada Fase F dengan peminatan MIPA (Matematika Lanjut, Fisika, Kimia, Biologi) atau IPS (Ekonomi, Sosiologi, Geografi, Sejarah Lanjut).`,
+    content: `KRITERIA KETERCAPAIAN TUJUAN PEMBELAJARAN (KKTP/KKM). Nilai standar ketuntasan minimal di SMKN 46 Jakarta adalah 75.0 untuk seluruh mata pelajaran wajib maupun kejuruan. Siswa yang memperoleh nilai di bawah 75 berhak mengikuti program remedial maksimal 2 kali sebelum input rapor semester.
+PEMBAGIAN FASE. Kelas X berada pada Fase E dengan mata pelajaran umum dan dasar kejuruan. Kelas XI dan XII berada pada Fase F sesuai kompetensi keahlian masing-masing: Bisnis Retail (BR), Manajemen Perkantoran (MP), Akuntansi (AK), Desain Komunikasi Visual (DKV), dan Rekayasa Perangkat Lunak (RPL).`,
   },
   {
     id: "doc-3",
-    title: "SOP Keselamatan Laboratorium Kimia, Fisika & Komputer",
+    title: "SOP Penggunaan Lab Komputer, Studio DKV & Lab Perkantoran",
     category: "SOP",
     visibilityRole: "ALL",
     indexingStatus: "COMPLETED",
     fileSize: 39500,
     chunkCount: 3,
     uploadedAt: "2024-08-02",
-    content: `PROSEDUR KESELAMATAN LAB KIMIA. Setiap praktikan wajib mengenakan jas laboratorium, kacamata pelindung (goggles), dan sarung tangan saat menangani larutan asam/basa pekat. Dilarang makan dan minum di area praktikum.
-PROSEDUR LAB KOMPUTER. Pengguna wajib menjaga suhu ruangan tetap stabil di 20-23 derajat Celcius. Apabila unit AC bocor atau mati, segera hentikan pemakaian perangkat di bawah unit tersebut dan laporkan melalui menu Fasilitas SchoolMind dengan tingkat urgensi HIGH.`,
+    content: `PROSEDUR STUDIO DKV & LAB AKUNTANSI/PERKANTORAN. Siswa wajib merapikan perangkat praktik, mematikan monitor atau kamera setelah selesai, dan menjaga kebersihan meja kerja. Dilarang makan dan minum di dalam ruang praktik komputer maupun studio.
+PROSEDUR LAB KOMPUTER. Pengguna wajib menjaga suhu ruangan tetap stabil di 20-23 derajat Celcius. Apabila unit AC bocor atau mati, segera hentikan pemakaian perangkat di bawah unit tersebut dan laporkan melalui menu Fasilitas SchoolForSix dengan tingkat urgensi HIGH.`,
   },
   {
     id: "doc-4",

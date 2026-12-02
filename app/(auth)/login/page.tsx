@@ -3,10 +3,11 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Sparkles, Lock, Mail, ArrowRight, ShieldCheck, School, AlertCircle } from "lucide-react";
+import { Lock, Mail, ArrowRight, ShieldCheck, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { NeuralBrainOrb } from "@/components/ai/neural-brain-orb";
 import { DEMO_USERS } from "@/lib/data/mock-school-data";
 
 export default function LoginPage() {
@@ -31,7 +32,9 @@ export default function LoginPage() {
       const data = await res.json();
 
       if (!res.ok || !data.success) {
-        setErrorMessage(data.error || "Gagal masuk. Periksa kembali email dan kata sandi.");
+        setErrorMessage(
+          data.error || "Gagal masuk. Periksa kembali email dan kata sandi."
+        );
         setIsLoading(false);
         return;
       }
@@ -50,43 +53,35 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-center items-center bg-slate-50/70 dark:bg-slate-950 p-4 sm:p-6">
-      {/* Background Accent Gradient */}
-      <div className="absolute top-0 inset-x-0 h-80 bg-linear-to-b from-indigo-100/40 via-transparent to-transparent pointer-events-none dark:from-indigo-950/20" />
+    <div className="relative min-h-screen flex flex-col justify-center items-center bg-[#f8fafc] bg-[radial-gradient(ellipse_at_top_left,_rgba(99,102,241,0.12),_transparent_50%),radial-gradient(ellipse_at_bottom_right,_rgba(16,185,129,0.08),_transparent_50%)] dark:bg-[#09090b] dark:bg-[radial-gradient(ellipse_at_top_left,_rgba(99,102,241,0.16),_transparent_50%)] p-4 sm:p-6">
+      <div className="absolute top-4 right-4">
+        <ThemeToggle showLabel={true} />
+      </div>
 
-      <div className="w-full max-w-md space-y-6 relative z-10">
-        {/* Header Branding */}
+      <div className="w-full max-w-sm space-y-6 animate-fade-up">
+        {/* Neural Brand Header */}
         <div className="text-center space-y-2">
-          <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-linear-to-br from-indigo-600 to-blue-600 text-white shadow-lg shadow-indigo-500/25 mb-1">
-            <Sparkles className="h-6 w-6" />
+          <div className="flex justify-center">
+            <img
+              src="/images/logo-smkn46.png"
+              alt="Logo SMKN 46 Jakarta"
+              className="h-14 w-14 rounded-2xl object-contain bg-white/90 p-1.5 border border-zinc-200/80 shadow-sm"
+            />
           </div>
-          <div className="flex items-center justify-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-              SchoolMind
+          <div>
+            <h1 className="text-lg font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+              Masuk ke SchoolForSix
             </h1>
-            <Badge variant="indigo" className="text-xs font-semibold">
-              AI Platform
-            </Badge>
-          </div>
-          <div className="flex items-center justify-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-            <School className="h-3.5 w-3.5 text-indigo-600" />
-            <span>SMA Negeri 1 Prestasi Nusantara</span>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+              Sistem Sekolah Pintar · SMKN 46 Jakarta
+            </p>
           </div>
         </div>
 
-        {/* Login Card */}
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-6 sm:p-8 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <div className="space-y-1 pb-4 mb-4 border-b border-slate-100 dark:border-slate-800">
-            <h2 className="text-base font-semibold text-slate-900 dark:text-white">
-              Masuk ke Portal Intelijen
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Gunakan akun resmi sekolah Anda yang telah terdaftar.
-            </p>
-          </div>
-
+        {/* Auth Surface */}
+        <div className="rounded-xl border border-zinc-200/70 bg-white/75 backdrop-blur-xl p-6 shadow-[0_4px_24px_rgba(15,23,42,0.06)] dark:border-white/10 dark:bg-zinc-900/70">
           {errorMessage && (
-            <div className="mb-4 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200/80 p-3 flex items-start gap-2.5 text-xs text-rose-700 dark:text-rose-300">
+            <div className="mb-4 rounded-md bg-rose-50 dark:bg-rose-950/40 border border-rose-200/80 dark:border-rose-900/60 p-3 flex items-start gap-2 text-xs text-rose-700 dark:text-rose-300">
               <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
               <span>{errorMessage}</span>
             </div>
@@ -94,17 +89,17 @@ export default function LoginPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Alamat Email Sekolah
+              <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                Email Sekolah
               </label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400" />
                 <Input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="nama@nusantara.sch.id"
-                  className="pl-9 h-10 text-xs"
+                  placeholder="nama@smkn46.sch.id"
+                  className="pl-8.5 h-9"
                   required
                 />
               </div>
@@ -112,24 +107,24 @@ export default function LoginPage() {
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
                   Kata Sandi
                 </label>
                 <Link
                   href="/forgot-password"
-                  className="text-[11px] font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
+                  className="text-[11px] font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200 transition-colors"
                 >
                   Lupa sandi?
                 </Link>
               </div>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400" />
                 <Input
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="pl-9 h-10 text-xs"
+                  className="pl-8.5 h-9"
                   required
                 />
               </div>
@@ -137,50 +132,75 @@ export default function LoginPage() {
 
             <Button
               type="submit"
+              variant="primary"
               isLoading={isLoading}
-              className="w-full h-10 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs gap-2 mt-2"
+              className="w-full h-9 mt-1"
             >
-              <span>Masuk Sekarang</span>
+              <span>Masuk</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </Button>
           </form>
 
           {/* Quick Demo Persona Switcher */}
-          <div className="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800 space-y-2">
-            <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block text-center">
-              Akses Cepat Pengujian Persona (Demo):
+          <div className="mt-5 pt-4 border-t border-zinc-100 dark:border-zinc-800 space-y-2">
+            <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 block text-center">
+              Pilih cepat akun percobaan (klik lalu tekan Masuk)
             </span>
             <div className="grid grid-cols-2 gap-1.5">
-              {DEMO_USERS.slice(1, 5).map((user) => (
-                <button
-                  key={user.id}
-                  type="button"
-                  onClick={() => handleQuickLogin(user.email, user.passwordPlain)}
-                  className="text-left p-1.5 rounded-md border border-slate-200/70 hover:bg-indigo-50/50 hover:border-indigo-300 dark:border-slate-800 dark:hover:bg-slate-800/80 transition-all text-[10px] text-slate-700 dark:text-slate-300 truncate"
-                  title={`${user.role}: ${user.fullName}`}
-                >
-                  <span className="font-semibold block truncate">
-                    {user.role === "SCHOOL_PRINCIPAL"
-                      ? "Kepala Sekolah"
-                      : user.role === "TEACHER"
-                      ? user.fullName.split(",")[0]
-                      : user.role === "ADMIN_STAFF"
-                      ? "Staf Sarpras"
-                      : user.role}
-                  </span>
-                  <span className="text-[9px] text-slate-400 truncate block">
-                    {user.email}
-                  </span>
-                </button>
-              ))}
+              {DEMO_USERS.filter((u) => ["1", "2", "5", "6", "8"].includes(u.id)).map((user) => {
+                const roleLabel =
+                  user.role === "SUPER_ADMIN"
+                    ? "Super Admin"
+                    : user.role === "SCHOOL_PRINCIPAL"
+                    ? "Kepala Sekolah"
+                    : user.role === "ADMIN_STAFF"
+                    ? "Staf Sarpras"
+                    : user.role === "STUDENT"
+                    ? "Siswa (Fadhil)"
+                    : "Orang Tua";
+
+                return (
+                  <button
+                    key={user.id}
+                    type="button"
+                    onClick={() => handleQuickLogin(user.email, user.passwordPlain)}
+                    className="text-left px-2.5 py-1.5 rounded-md border border-zinc-200/80 hover:bg-zinc-50 hover:border-zinc-300 dark:border-zinc-800 dark:hover:bg-zinc-800/70 transition-colors text-[11px] text-zinc-700 dark:text-zinc-300 truncate cursor-pointer"
+                    title={`${user.role}: ${user.fullName}`}
+                  >
+                    <span className="font-medium block truncate">{roleLabel}</span>
+                    <span className="text-[10px] text-zinc-400 truncate block">
+                      {user.email}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="pt-1">
+              <span className="text-[10px] font-medium text-zinc-400 block mb-1">
+                Akun Guru Wali Kelas (5 Jurusan):
+              </span>
+              <div className="grid grid-cols-2 gap-1.5">
+                {DEMO_USERS.filter((u) => u.role === "TEACHER").map((teacher) => (
+                  <button
+                    key={teacher.id}
+                    type="button"
+                    onClick={() => handleQuickLogin(teacher.email, teacher.passwordPlain)}
+                    className="text-left px-2.5 py-1.5 rounded-md border border-zinc-200/80 hover:bg-zinc-50 hover:border-zinc-300 dark:border-zinc-800 dark:hover:bg-zinc-800/70 transition-colors text-[11px] text-zinc-700 dark:text-zinc-300 truncate cursor-pointer"
+                    title={`${teacher.fullName} (${teacher.email})`}
+                  >
+                    <span className="font-medium block truncate">{teacher.fullName}</span>
+                    <span className="text-[10px] text-zinc-400 truncate block">{teacher.email}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </div>
 
         {/* Security Footer */}
-        <div className="flex items-center justify-center gap-2 text-xs text-slate-400">
-          <ShieldCheck className="h-4 w-4 text-emerald-500" />
-          <span>Enkripsi 256-bit • Akses Terotentikasi & Dilindungi Audit</span>
+        <div className="flex items-center justify-center gap-1.5 text-[11px] text-zinc-400">
+          <ShieldCheck className="h-3.5 w-3.5 text-zinc-400" />
+          <span>Sesi terenkripsi · Kontrol akses berbasis peran</span>
         </div>
       </div>
     </div>

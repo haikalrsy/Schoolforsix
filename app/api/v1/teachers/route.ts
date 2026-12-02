@@ -1,14 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
-import { INITIAL_TEACHERS } from "@/lib/data/mock-school-data";
+import { getTeachers } from "@/lib/data/runtime-store";
+import { extractQueryParams } from "@/lib/validation/http";
 import { z } from "zod";
 
 const querySchema = z.object({
-  page: z.coerce.number().min(1).default(1),
-  perPage: z.coerce.number().min(1).max(100).default(20),
-  search: z.string().optional(),
-  specialization: z.string().optional(),
-  employmentStatus: z.string().optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  perPage: z.coerce.number().int().min(1).max(100).default(20),
+  search: z.string().max(120).optional(),
+  specialization: z.string().max(80).optional(),
+  employmentStatus: z.string().max(40).optional(),
   sortBy: z.enum(["fullName", "nip", "specialization"]).default("fullName"),
   sortOrder: z.enum(["asc", "desc"]).default("asc"),
 });
@@ -20,24 +21,28 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ success: false, error: "Sesi tidak valid." }, { status: 401 });
     }
 
-    // Students and Parents see limited teacher info
+    const allTeachers = await getTeachers();
+
+    // Students and Parents see teacher directory with NIP & phone masked
     if (user.role === "STUDENT" || user.role === "PARENT") {
       return NextResponse.json({
         success: true,
-        data: INITIAL_TEACHERS.map((t) => ({
+        data: allTeachers.map((t) => ({
           id: t.id,
+          nip: "—",
           fullName: t.fullName,
+          gender: t.gender,
           specialization: t.specialization,
+          employmentStatus: t.employmentStatus,
           assignedClasses: t.assignedClasses,
+          email: t.email,
+          phone: "—",
         })),
-        meta: { total: INITIAL_TEACHERS.length, page: 1, perPage: 50, totalPages: 1 },
+        meta: { total: allTeachers.length, page: 1, perPage: 50, totalPages: 1 },
       });
     }
 
-    const { searchParams } = new URL(req.url);
-    const rawQuery: Record<string, string> = {};
-    searchParams.forEach((v, k) => { rawQuery[k] = v; });
-    const parsed = querySchema.safeParse(rawQuery);
+    const parsed = querySchema.safeParse(extractQueryParams(req));
 
     if (!parsed.success) {
       return NextResponse.json(
@@ -47,7 +52,7 @@ export async function GET(req: NextRequest) {
     }
 
     const { page, perPage, search, specialization, employmentStatus, sortBy, sortOrder } = parsed.data;
-    let teachers = [...INITIAL_TEACHERS];
+    let teachers = [...allTeachers];
 
     if (search) {
       const q = search.toLowerCase();

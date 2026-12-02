@@ -3,18 +3,22 @@ import { z } from "zod";
 import { comparePassword } from "@/lib/auth/password";
 import { setSessionCookie } from "@/lib/auth/session";
 import { DEMO_USERS } from "@/lib/data/mock-school-data";
+import { appendAuditLog } from "@/lib/data/runtime-store";
+import { parseJsonBody } from "@/lib/validation/http";
 import { DEFAULT_ROLE_PERMISSIONS, SessionUser } from "@/types/rbac";
 import prisma from "@/lib/db/prisma";
 
 const loginSchema = z.object({
-  email: z.string().email("Format email tidak valid"),
+  email: z.string().trim().email("Format email tidak valid"),
   password: z.string().min(1, "Kata sandi wajib diisi"),
 });
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const parsed = loginSchema.safeParse(body);
+    const bodyResult = await parseJsonBody(req);
+    if (!bodyResult.ok) return bodyResult.response;
+
+    const parsed = loginSchema.safeParse(bodyResult.data);
 
     if (!parsed.success) {
       return NextResponse.json(
@@ -41,6 +45,12 @@ export async function POST(req: NextRequest) {
               role: true,
             },
           },
+          studentProfile: {
+            select: { id: true, externalId: true },
+          },
+          teacherProfile: {
+            select: { id: true, externalId: true },
+          },
         },
       });
 
@@ -48,6 +58,16 @@ export async function POST(req: NextRequest) {
         const isValid = await comparePassword(password, dbUser.passwordHash);
         if (isValid) {
           const roleName = (dbUser.userRoles[0]?.role.name as SessionUser["role"]) || "STUDENT";
+          const demoMatch = DEMO_USERS.find(
+            (u) => u.email.toLowerCase() === dbUser.email.toLowerCase()
+          );
+          const resolvedProfileId =
+            dbUser.studentProfile?.externalId ||
+            dbUser.teacherProfile?.externalId ||
+            demoMatch?.profileId ||
+            (dbUser.studentProfile ? dbUser.studentProfile.id.toString() : undefined) ||
+            (dbUser.teacherProfile ? dbUser.teacherProfile.id.toString() : undefined);
+
           foundUser = {
             id: dbUser.id.toString(),
             uuid: dbUser.uuid,
@@ -57,6 +77,7 @@ export async function POST(req: NextRequest) {
             avatarUrl: dbUser.avatarUrl,
             role: roleName,
             permissions: DEFAULT_ROLE_PERMISSIONS[roleName] || [],
+            profileId: resolvedProfileId,
           };
         }
       }
@@ -94,8 +115,17 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 3. Issue secure cookie
+    // 3. Issue secure cookie & audit log
     await setSessionCookie(foundUser);
+
+    await appendAuditLog({
+      actor: foundUser.fullName,
+      role: foundUser.role,
+      action: "LOGIN",
+      resource: "auth_session",
+      details: `Otentikasi berhasil untuk ${foundUser.email}`,
+      ip: req.headers.get("x-forwarded-for") || "127.0.0.1",
+    });
 
     return NextResponse.json({
       success: true,

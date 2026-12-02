@@ -21,6 +21,8 @@ export interface ForecastResult {
     mae: number;
     rmse: number;
     mape: number;
+    rSquared: number;
+    slopePerTerm: number;
     baselineMae: number;
     improvementOverBaselinePct: number;
     trainSize: number;
@@ -30,53 +32,78 @@ export interface ForecastResult {
 }
 
 /**
- * Evaluates and forecasts academic score trends using Linear Regression + Double Exponential Smoothing
- * compared against a naive last-value persistence baseline.
+ * Evaluates and forecasts academic score trends using Ordinary Least Squares (OLS)
+ * Linear Regression compared against a naive persistence baseline.
+ * Uses a 2-point holdout backtest when >= 5 historical periods exist so MAE & RMSE capture
+ * multi-step error variance accurately.
  */
 export function forecastAcademicTrend(
   series: HistoricalTermPoint[],
   horizonTerms: number = 2,
   futureLabels: string[] = ["Sem 2 24/25 (Proyeksi)", "Sem 1 25/26 (Proyeksi)"]
 ): ForecastResult {
-  if (series.length < 3) {
+  if (!Array.isArray(series) || series.length < 3) {
     throw new Error("Minimal 3 periode historis diperlukan untuk evaluasi dan peramalan.");
   }
 
-  // Time-based Train/Test Split (last point held out for out-of-sample evaluation)
-  const trainSet = series.slice(0, series.length - 1);
-  const testPoint = series[series.length - 1];
+  for (const pt of series) {
+    if (!Number.isFinite(pt.termIndex) || !Number.isFinite(pt.averageScore)) {
+      throw new Error("Data deret waktu mengandung nilai numerik tidak valid.");
+    }
+  }
+
+  const boundedHorizon = Math.max(1, Math.min(6, Math.floor(horizonTerms)));
+
+  // Out-of-sample holdout split (2 test points when n >= 5, else 1 point)
+  const testSize = series.length >= 5 ? 2 : 1;
+  const trainSet = series.slice(0, series.length - testSize);
+  const testSet = series.slice(series.length - testSize);
 
   const trainPairs: [number, number][] = trainSet.map((p) => [p.termIndex, p.averageScore]);
   const reg = linearRegression(trainPairs);
   const regLine = linearRegressionLine(reg);
 
-  // Evaluate on holdout test point
-  const testPred = regLine(testPoint.termIndex);
-  const absErr = Math.abs(testPoint.averageScore - testPred);
-  const sqErr = Math.pow(testPoint.averageScore - testPred, 2);
-  const pctErr = testPoint.averageScore !== 0 ? (absErr / testPoint.averageScore) * 100 : 0;
+  const lastTrainVal = trainSet[trainSet.length - 1].averageScore;
+  let sumAbsErr = 0;
+  let sumSqErr = 0;
+  let sumPctErr = 0;
+  let sumBaselineAbsErr = 0;
 
-  // Naive baseline: predict last training point value
-  const naivePred = trainSet[trainSet.length - 1].averageScore;
-  const baselineMae = Math.abs(testPoint.averageScore - naivePred);
+  for (const tp of testSet) {
+    const pred = regLine(tp.termIndex);
+    const absErr = Math.abs(tp.averageScore - pred);
+    sumAbsErr += absErr;
+    sumSqErr += Math.pow(tp.averageScore - pred, 2);
+    sumPctErr += tp.averageScore !== 0 ? (absErr / tp.averageScore) * 100 : 0;
+    sumBaselineAbsErr += Math.abs(tp.averageScore - lastTrainVal);
+  }
+
+  const mae = sumAbsErr / testSet.length;
+  const rmse = Math.sqrt(sumSqErr / testSet.length);
+  const mape = sumPctErr / testSet.length;
+  const baselineMae = sumBaselineAbsErr / testSet.length;
   const improvementPct =
-    baselineMae > 0 ? ((baselineMae - absErr) / baselineMae) * 100 : 0;
+    baselineMae > 0 ? ((baselineMae - mae) / baselineMae) * 100 : 0;
 
-  // Refit on full series for future horizon forecast
+  // Refit OLS on full series for future horizon forecast & R^2
   const fullPairs: [number, number][] = series.map((p) => [p.termIndex, p.averageScore]);
   const fullReg = linearRegression(fullPairs);
   const fullLine = linearRegressionLine(fullReg);
 
-  // Residual standard deviation for 95% confidence interval
+  const meanY = series.reduce((s, p) => s + p.averageScore, 0) / series.length;
+  const ssTot = series.reduce((s, p) => s + Math.pow(p.averageScore - meanY, 2), 0);
   const residuals = series.map((p) => p.averageScore - fullLine(p.termIndex));
-  const residStd = residuals.length > 1 ? standardDeviation(residuals) : 1.5;
+  const ssRes = residuals.reduce((s, r) => s + r * r, 0);
+  const rSquared = ssTot > 0 ? Math.max(0, Math.min(1, 1 - ssRes / ssTot)) : 1;
+
+  const residStd = residuals.length > 1 ? standardDeviation(residuals) : 1.0;
   const margin95 = 1.96 * Math.max(residStd, 0.8);
 
   const lastIdx = series[series.length - 1].termIndex;
-  const predictions = Array.from({ length: horizonTerms }, (_, i) => {
+  const predictions = Array.from({ length: boundedHorizon }, (_, i) => {
     const idx = lastIdx + i + 1;
     const rawPred = Math.min(100, Math.max(0, fullLine(idx)));
-    const widener = 1 + i * 0.25; // uncertainty grows with horizon
+    const widener = 1 + i * 0.25;
     return {
       termLabel: futureLabels[i] || `Periode +${i + 1}`,
       predictedScore: parseFloat(rawPred.toFixed(2)),
@@ -87,18 +114,20 @@ export function forecastAcademicTrend(
 
   return {
     modelKey: "academic_trend_forecast",
-    version: "v1.2.0",
-    algorithm: "Linear Regression (OLS) + Holdout Backtest",
+    version: "v1.3.0",
+    algorithm: "Linear Regression (OLS) + Multi-Step Holdout Backtest",
     historical: series,
     predictions,
     evaluation: {
-      mae: parseFloat(absErr.toFixed(3)),
-      rmse: parseFloat(Math.sqrt(sqErr).toFixed(3)),
-      mape: parseFloat(pctErr.toFixed(2)),
+      mae: parseFloat(mae.toFixed(3)),
+      rmse: parseFloat(rmse.toFixed(3)),
+      mape: parseFloat(mape.toFixed(2)),
+      rSquared: parseFloat(rSquared.toFixed(4)),
+      slopePerTerm: parseFloat(fullReg.m.toFixed(3)),
       baselineMae: parseFloat(baselineMae.toFixed(3)),
       improvementOverBaselinePct: parseFloat(improvementPct.toFixed(1)),
       trainSize: trainSet.length,
-      testSize: 1,
+      testSize: testSet.length,
     },
     generatedAt: new Date().toISOString(),
   };

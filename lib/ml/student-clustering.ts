@@ -1,5 +1,13 @@
 import { StudentItem } from "@/lib/data/mock-school-data";
 
+export interface ClusterStudentSummary {
+  id: string;
+  fullName: string;
+  className: string;
+  gpa: number;
+  attendancePct: number;
+}
+
 export interface ClusterProfile {
   clusterId: number;
   label: string;
@@ -8,6 +16,7 @@ export interface ClusterProfile {
   studentCount: number;
   avgGpa: number;
   avgAttendancePct: number;
+  students: ClusterStudentSummary[];
 }
 
 export interface ClusteringResult {
@@ -130,19 +139,19 @@ export function runStudentSegmentation(students: StudentItem[], k: number = 3): 
 
   const archetypeTemplates = [
     {
-      label: "Kelompok A — Penguasaan & Konsistensi Tinggi",
-      description: "Memiliki capaian akademik dan partisipasi kehadiran yang sangat stabil di atas KKM.",
-      pedagogicalRecommendation: "Berikan program pengayaan (enrichment), proyek riset mandiri, dan pembinaan olimpiade.",
+      label: "Kelompok A — Nilai Tinggi & Rajin Masuk",
+      description: "Nilai praktik dan teori selalu di atas KKM 75, serta jarang sekali absen.",
+      pedagogicalRecommendation: "Cocok diberi tugas proyek lanjutan, persiapan lomba LKS SMK, atau proyek industri.",
     },
     {
-      label: "Kelompok B — Capaian Baik & Potensi Berkembang",
-      description: "Capaian akademik solid dengan ruang peningkatan pada konsistensi evaluasi berkala.",
-      pedagogicalRecommendation: "Dorong kolaborasi belajar sebaya (peer tutoring) dan latihan soal bertingkat.",
+      label: "Kelompok B — Nilai Bagus & Masih Bisa Naik",
+      description: "Sudah cukup baik di kelas dan praktik, tinggal ditingkatkan lagi di ulangan harian.",
+      pedagogicalRecommendation: "Ajak belajar kelompok bareng teman dan perbanyak latihan praktik kejuruan.",
     },
     {
-      label: "Kelompok C — Prioritas Pendampingan Belajar",
-      description: "Memerlukan perhatian lebih pada penguatan konsep dasar dan pemantauan kehadiran.",
-      pedagogicalRecommendation: "Jadwalkan klinik remedial terarah bersama guru mata pelajaran dan konseling akademik.",
+      label: "Kelompok C — Perlu Dibantu & Dipantau",
+      description: "Masih butuh bimbingan di materi dasar serta perhatian khusus untuk kehadiran.",
+      pedagogicalRecommendation: "Adakan jam tambahan bersama guru mapel dan ajak ngobrol wali kelas.",
     },
   ];
 
@@ -156,6 +165,15 @@ export function runStudentSegmentation(students: StudentItem[], k: number = 3): 
       studentCount: rc.members.length,
       avgGpa: rc.avgGpa,
       avgAttendancePct: rc.avgAtt,
+      students: [...rc.members]
+        .sort((a, b) => a.gpa - b.gpa)
+        .map((m) => ({
+          id: m.id,
+          fullName: m.fullName,
+          className: m.className,
+          gpa: m.gpa,
+          attendancePct: m.attendancePct,
+        })),
     };
   });
 
@@ -168,7 +186,7 @@ export function runStudentSegmentation(students: StudentItem[], k: number = 3): 
     totalAnalyzed: students.length,
     clusters,
     ethicalNotice:
-      "Hasil segmentasi bersifat agregat untuk perencanaan pedagogis oleh pendidik. Dilarang digunakan sebagai label permanen atau keputusan disipliner.",
+      "Catatan: Pengelompokan ini hanya untuk membantu guru mengatur cara mengajar dan bimbingan, bukan untuk memberi cap atau menghukum siswa.",
     generatedAt: new Date().toISOString(),
   };
 }
